@@ -9,6 +9,7 @@ struct RootView: View {
                 Section("Studio") {
                     Label("Home", systemImage: "house").tag(SidebarItem.home)
                     Label("Guitar tuner", systemImage: "tuningfork").tag(SidebarItem.tuner)
+                    Label("Note reading", systemImage: "music.note.list").tag(SidebarItem.noteReading)
                     Label("Settings", systemImage: "gearshape").tag(SidebarItem.settings)
                 }
                 Section("Guitar lessons") {
@@ -51,6 +52,8 @@ struct RootView: View {
                 if let lesson = Library.lessons.first(where: { $0.id == id }) {
                     model.instrument = lesson.instrument
                 }
+            case .noteReading:
+                model.practice.stop()
             default:
                 break
             }
@@ -64,6 +67,8 @@ struct RootView: View {
             HomeView()
         case .tuner:
             TunerView()
+        case .noteReading:
+            NoteReadingView()
         case .settings:
             SettingsView()
         case .lesson(let id):

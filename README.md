@@ -6,6 +6,7 @@ A native Mac app for step-by-step guitar and piano. Tune a guitar, work through 
 
 - **Guitar tuner.** Standard E A D G B E, with cents, sharp/flat guidance, and a target pitch you can hear.
 - **Step-by-step lessons.** Guitar starts with holding the instrument, naming strings, and tuning. Piano starts with middle C, a five-finger pattern, first chords, and both hands together.
+- **Note reading.** A separate section teaches the staff, treble clef, bass clef, and middle C. Practice shows a note on the staff: name it, or play the matching piano key.
 - **Full piano keyboard.** Practice and lessons show all 88 keys, from A0 to C8.
 - **Classical pieces.** Public-domain teaching arrangements, including Romance, Greensleeves, Lágrima, Bach's Bourrée, Ode to Joy, Minuet in G, Für Elise, Prelude in C, Canon in D, and Gymnopédie No. 1. The piano pieces use both hands and longer note sequences.
 - **Slow mode.** Cadenza waits for each note or chord before moving on.
@@ -54,7 +55,7 @@ Allow microphone access when macOS asks. Cadenza needs it to tune a guitar and t
 make test
 ```
 
-The tests cover pitch detection, chord matching, slow-mode following, listen-mode mistakes, restarting from the previous chord, and Guide-mode falling notes with hold lengths.
+The tests cover pitch detection, chord matching, slow-mode following, listen-mode mistakes, restarting from the previous chord, Guide-mode falling notes with hold lengths, and staff positions for note reading.
 
 ## Voice commands
 

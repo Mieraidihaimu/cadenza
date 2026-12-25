@@ -6,9 +6,11 @@ struct PianoKeyboardView: View {
     var highwayNotes: [HighwayNote] = []
     var playheadBeats: Double = 0
     var showsHighway: Bool = false
+    var keyHeight: CGFloat? = nil
+    var scrollsToHighlight: Bool = true
     var onPlay: (Int) -> Void
 
-    private var keyboardHeight: CGFloat { showsHighway ? 96 : 132 }
+    private var keyboardHeight: CGFloat { keyHeight ?? (showsHighway ? 96 : 132) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -42,7 +44,10 @@ struct PianoKeyboardView: View {
                     }
                 }
                 .onAppear { scroll(proxy, animated: false) }
-                .onChange(of: highlighted) { _, _ in
+                .onChange(of: highlighted) { _, keys in
+                    // Note reading keeps the keyboard still so a played key does not slide away.
+                    // An empty highlight means the learner hid the answer.
+                    guard scrollsToHighlight, !keys.isEmpty else { return }
                     scroll(proxy, animated: true)
                 }
             }

@@ -5,6 +5,7 @@ import SwiftUI
 enum SidebarItem: Hashable {
     case home
     case tuner
+    case noteReading
     case lesson(String)
     case piece(String)
     case settings
@@ -69,6 +70,12 @@ final class AppModel: ObservableObject {
         instrument = lesson.instrument
         selection = .lesson(lesson.id)
         speak(lesson.steps.first?.spoken ?? lesson.title)
+    }
+
+    func openNoteReading() {
+        practice.stop()
+        selection = .noteReading
+        speak("Note reading. Learn the staff, then name each note or play it.")
     }
 
     func startPractice() async {

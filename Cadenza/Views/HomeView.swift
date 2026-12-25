@@ -21,6 +21,25 @@ struct HomeView: View {
                     instrumentCard(.piano, detail: "Use the full 88-key keyboard, both hands, and falling-note Guide mode.")
                 }
 
+                Button {
+                    model.openNoteReading()
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Note reading")
+                                .font(.title3)
+                                .foregroundStyle(CadenzaTheme.cream)
+                            Text("Learn the staff, treble clef, bass clef, and middle C, then practise naming and playing each note.")
+                                .foregroundStyle(CadenzaTheme.muted)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").foregroundStyle(CadenzaTheme.gold)
+                    }
+                    .padding(16)
+                    .background(CadenzaTheme.panel, in: RoundedRectangle(cornerRadius: 14))
+                }
+                .buttonStyle(.plain)
+
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Start here")
                         .font(.headline)
