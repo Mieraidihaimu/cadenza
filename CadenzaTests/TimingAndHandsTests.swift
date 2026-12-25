@@ -365,21 +365,24 @@ final class TimingAndHandsTests: XCTestCase {
     }
 
     func testAStrayKeyDuringARestDoesNotBlameTheNextNote() {
+        let session = PracticeSession()
+        var blamed: [Int] = []
+        session.onEventJudged = { index, clean in if !clean { blamed.append(index) } }
         let piece = Piece(
             id: "rest-test", title: "", composer: "", instrument: .piano, tempoBPM: 60, difficulty: "", summary: "",
-            events: Library.piece(id: "piano-c-major-hands")!.events
+            events: [
+                ScoreEvent(id: 0, beat: 0, durationBeats: 4, parts: [], guitar: [], label: "Rest", hint: ""),
+                ScoreEvent(id: 1, beat: 4, durationBeats: 1, parts: [ScoreNote(midi: 60, durationBeats: 1)], guitar: [], label: "C4", hint: "")
+            ]
         )
-        let session = PracticeSession()
-        var judged: [Int] = []
-        session.onEventJudged = { index, clean in if !clean { judged.append(index) } }
         session.load(piece, mode: .guide, policy: .continuePlaying)
-        session.start(leadInBeats: 4, tempoScale: 1)
-        // The first note's window opens half a beat ahead, so seek the gap by hand through a leading count-in.
-        let first = session.currentEvent!.notes[0]
-        session.midiNoteOn(first + 1, at: session.date(ofBeat: -0.9)!, tempoScale: 1)
-        XCTAssertEqual(judged, [])
-        session.midiNoteOn(first + 1, at: session.date(ofBeat: 0.1)!, tempoScale: 1)
-        XCTAssertEqual(judged, [0])
+        session.start(tempoScale: 1)
+        session.midiNoteOn(61, at: session.date(ofBeat: 1)!, tempoScale: 1)
+        XCTAssertEqual(session.mistakes, 1)
+        XCTAssertEqual(blamed, [])
+        session.midiNoteOff(61, at: session.date(ofBeat: 1.2)!)
+        session.midiNoteOn(61, at: session.date(ofBeat: 4.1)!, tempoScale: 1)
+        XCTAssertEqual(blamed, [1])
     }
 
     func testTheFinalNoteStillReportsItsHoldAfterTheRunEnds() {
