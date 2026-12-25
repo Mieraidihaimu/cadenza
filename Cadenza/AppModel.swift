@@ -368,12 +368,15 @@ final class AppModel: ObservableObject {
         liveHarmony = PitchDetector.harmony(samples: samples, sampleRate: microphone.sampleRate, a4: settings.concertA)
 
         guard practice.phase == .listening else { return }
+        // Checks can run late, so look back far enough that no attack slips between two of them.
+        let recent = microphone.latestTimed(count: 24576)
         practice.tick(
             samples: samples,
             sampleRate: microphone.sampleRate,
             a4: settings.concertA,
             tempoScale: settings.tempoScale,
-            onsetSamples: microphone.latest(count: 8192),
+            onsetSamples: recent.samples,
+            capturedAt: recent.endsAt,
             usesMicrophone: !isMIDIActive
         )
         handlePracticeSpeech()

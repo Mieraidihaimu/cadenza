@@ -86,6 +86,8 @@ final class PracticeSession: ObservableObject {
     private var attempts: [Int: Attempt] = [:]
     private var flawedEvents: Set<Int> = []
     private var cleanEvents: Set<Int> = []
+    /// Silent misses wait here, because a long run of them means the learner stopped or was not heard.
+    private var silentMisses: [Int] = []
 
     private var pressedKeys: Set<Int> = []
     private var heldKeys: [Int: HeldKey] = [:]
@@ -103,6 +105,7 @@ final class PracticeSession: ObservableObject {
 
     /// A missed note waits this long for a MIDI message that is still in flight.
     private static let midiGrace = 0.06
+    private static let silentMissLimit = 4
 
     var currentEvent: ScoreEvent? {
         playerEvents.indices.contains(index) ? playerEvents[index] : nil
@@ -162,6 +165,7 @@ final class PracticeSession: ObservableObject {
         attempts = [:]
         flawedEvents = []
         cleanEvents = []
+        silentMisses = []
         lastTiming = nil
         timing = TimingTally()
         lastHold = nil
@@ -349,6 +353,11 @@ final class PracticeSession: ObservableObject {
             heldBeats: time.timeIntervalSince(key.struckAt) / key.secondsPerBeat,
             writtenBeats: note.durationBeats
         )
+        // Slow mode waits, so holding on is never too long there.
+        if mode == .slow, result.verdict == .long {
+            lastHold = nil
+            return
+        }
         lastHold = result
         if result.verdict == .short { shortHolds += 1 }
     }
@@ -449,6 +458,7 @@ final class PracticeSession: ObservableObject {
         tempoScale: Double,
         now: Date = Date(),
         onsetSamples: [Float]? = nil,
+        capturedAt: Date? = nil,
         usesMicrophone: Bool = true
     ) {
         guard phase == .listening, let piece, let event = currentEvent else { return }
@@ -469,7 +479,7 @@ final class PracticeSession: ObservableObject {
             }
             return
         }
-        noteOnset(in: onsetSamples ?? samples, sampleRate: sampleRate, now: now)
+        noteOnset(in: onsetSamples ?? samples, sampleRate: sampleRate, endsAt: capturedAt ?? now)
 
         var heard: [Int] = []
         var onset = false
@@ -514,16 +524,19 @@ final class PracticeSession: ObservableObject {
         )
     }
 
+    private var nextPlayedEvent: ScoreEvent? {
+        playerEvents.dropFirst(index + 1).first { !$0.isRest }
+    }
+
     private var hasFreshOnset: Bool {
         guard let lastOnsetAt else { return false }
         guard let consumedOnsetAt else { return true }
         return lastOnsetAt.timeIntervalSince(consumedOnsetAt) > 0.1
     }
 
-    private func noteOnset(in samples: [Float], sampleRate: Double, now: Date) {
+    private func noteOnset(in samples: [Float], sampleRate: Double, endsAt: Date) {
         guard let age = OnsetFinder.secondsSinceOnset(in: samples, sampleRate: sampleRate) else { return }
-        // The newest samples are on average half a capture buffer old.
-        let struckAt = now.addingTimeInterval(-age - 0.02)
+        let struckAt = endsAt.addingTimeInterval(-age)
         if let lastOnsetAt, struckAt.timeIntervalSince(lastOnsetAt) < 0.1 { return }
         lastOnsetAt = struckAt
     }
@@ -562,6 +575,10 @@ final class PracticeSession: ObservableObject {
             if mode == .slow {
                 advance(success: true, now: now)
             }
+        } else if matchedCurrent, let next = nextPlayedEvent,
+                  PitchDetector.matches(heardMIDI: heard, expected: next.notes, guitarLooseOctave: guitarLoose) {
+            // This note is done, so hearing the next one means it came early, not wrong.
+            stableWrongCount = 0
         } else if isDue, !isStillRinging {
             if onset, !heard.isEmpty {
                 stableWrongCount += immediate ? 3 : 1
@@ -597,6 +614,7 @@ final class PracticeSession: ObservableObject {
         guard attempts[eventIndex]?.isMatched != true else { return }
         attempts[eventIndex, default: Attempt()].isMatched = true
         hits += 1
+        reportSilentMisses()
         if !flawedEvents.contains(eventIndex) {
             cleanEvents.insert(eventIndex)
             onEventJudged?(eventIndex, true)
@@ -617,7 +635,12 @@ final class PracticeSession: ObservableObject {
         if !isRepeatedBlame { mistakes += 1 }
         cleanEvents.remove(eventIndex)
         if flawedEvents.insert(eventIndex).inserted {
-            onEventJudged?(eventIndex, false)
+            if missed {
+                silentMisses.append(eventIndex)
+            } else {
+                reportSilentMisses()
+                onEventJudged?(eventIndex, false)
+            }
         }
         stableWrongCount = 0
         let heardText = heard.isEmpty ? "nothing clear" : Pitch.names(of: heard)
@@ -637,12 +660,28 @@ final class PracticeSession: ObservableObject {
                 advance(success: false, now: now)
             }
         case .stopAndRestart:
+            reportSilentMisses()
             freezeClock(at: now)
             phase = .pausedOnMistake
         }
         if phase != .finished {
             feedback = PracticeFeedback(kind: missed ? .missed : .wrong, message: message, spoken: spoken)
         }
+    }
+
+    private func reportSilentMisses() {
+        var runs: [[Int]] = []
+        for eventIndex in silentMisses.sorted() {
+            if let last = runs.last?.last, playerEvents[(last + 1)..<eventIndex].allSatisfy(\.isRest) {
+                runs[runs.count - 1].append(eventIndex)
+            } else {
+                runs.append([eventIndex])
+            }
+        }
+        for run in runs where run.count < Self.silentMissLimit {
+            for eventIndex in run { onEventJudged?(eventIndex, false) }
+        }
+        silentMisses = []
     }
 
     private func advance(success: Bool, now: Date) {
@@ -661,6 +700,7 @@ final class PracticeSession: ObservableObject {
     }
 
     private func finish(_ piece: Piece) {
+        reportSilentMisses()
         freezeClock(at: Date())
         phase = .finished
         let summary = timing.summary

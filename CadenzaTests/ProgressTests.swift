@@ -96,6 +96,24 @@ final class ProgressTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: backup, encoding: .utf8), "not json")
     }
 
+    func testWalkingAwayIsNotATroubleSpot() {
+        let store = ProgressStore(url: nil)
+        let session = PracticeSession()
+        let start = Date()
+        session.onEventJudged = { store.recordEvent(pieceID: "piano-five-finger", index: $0, wasClean: $1) }
+        session.onFinish = { store.recordRun($0, tempoBPM: 72) }
+        session.load(Library.piece(id: "piano-five-finger")!, mode: .guide, policy: .continuePlaying)
+        session.start(tempoScale: 1, now: start)
+        // Plays the first and third notes, then stops.
+        let zero = session.date(ofBeat: 0)!
+        session.midiNoteOn(60, at: zero, tempoScale: 1)
+        session.midiNoteOn(64, at: session.date(ofBeat: 2)!, tempoScale: 1)
+        session.tick(samples: [], sampleRate: 44100, a4: 440, tempoScale: 1, now: session.date(ofBeat: 9.5)!, usesMicrophone: false)
+        XCTAssertEqual(session.phase, .finished)
+        XCTAssertEqual(store.piece("piano-five-finger").troubleSpots, [1: 1])
+        XCTAssertEqual(store.piece("piano-five-finger").completions, 0)
+    }
+
     func testPracticeSessionFeedsProgress() {
         let session = PracticeSession()
         var judged: [Int: Bool] = [:]

@@ -27,6 +27,8 @@ struct LearningProgress: Codable, Equatable, Sendable {
 final class ProgressStore: ObservableObject {
     /// A run counts towards the best tempo when this share of its notes was right first time.
     static let accuracyForBestTempo = 0.9
+    /// Below this the piece was mostly silent or not heard, so it was not really played.
+    static let accuracyForCompletion = 0.5
     private static let worstTroubleSpot = 5
 
     @Published private(set) var progress = LearningProgress()
@@ -84,6 +86,7 @@ final class ProgressStore: ObservableObject {
     }
 
     func recordRun(_ result: PracticeResult, tempoBPM: Double, now: Date = Date()) {
+        guard result.accuracy >= Self.accuracyForCompletion else { return }
         var piece = piece(result.pieceID)
         piece.completions += 1
         piece.lastPractised = now

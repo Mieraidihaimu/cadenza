@@ -162,6 +162,48 @@ final class TimingAndHandsTests: XCTestCase {
         XCTAssertEqual(session.mistakes, 0)
     }
 
+    /// Audio arrives in 100 ms chunks and the app may look only every 320 ms on a busy Mac.
+    func testSteadyGuitarPlayingGetsATimingVerdictForEachNote() {
+        for (shift, verdict) in [(-0.3, TimingVerdict.early), (0, .onTime), (0.3, .late)] {
+            let session = PracticeSession()
+            let start = Date()
+            let piece = Library.piece(id: "guitar-open-strings")!
+            session.load(piece, mode: .listen, policy: .continuePlaying)
+            session.start(leadInBeats: 4, tempoScale: 0.8, now: start)
+            let rate = 44100.0
+            let beat = session.secondsPerBeat
+            let firstBeat = session.date(ofBeat: 0)!.timeIntervalSince(start)
+            var audio = [Float](repeating: 0, count: Int(rate * (firstBeat + beat * 12)))
+            for event in piece.events {
+                let begin = Int((firstBeat + event.beat * beat + shift) * rate)
+                let frequency = 440 * pow(2, (Double(event.notes[0]) - 69) / 12)
+                for sample in 0..<Int(beat * 0.92 * rate) where begin + sample < audio.count {
+                    let t = Double(sample) / rate
+                    let wave = (1...6).reduce(0.0) { $0 + sin(2 * .pi * frequency * Double($1) * t) / Double($1) }
+                    audio[begin + sample] += Float(0.3 * min(1, Double(sample) / 200) * exp(-1.8 * t) * wave)
+                }
+            }
+            var time = 0.4
+            while time < firstBeat + beat * 4.7, session.phase == .listening {
+                let captured = (time / 0.1).rounded(.down) * 0.1
+                let end = Int(captured * rate)
+                session.tick(
+                    samples: Array(audio[max(0, end - 4096)..<end]),
+                    sampleRate: rate, a4: 440, tempoScale: 0.8,
+                    now: start.addingTimeInterval(time),
+                    onsetSamples: Array(audio[max(0, end - 24576)..<end]),
+                    capturedAt: start.addingTimeInterval(captured)
+                )
+                time += 0.32
+            }
+            XCTAssertEqual(session.hits, 5, "\(verdict)")
+            XCTAssertEqual(session.mistakes, 0, "\(verdict)")
+            XCTAssertEqual(session.timing.total, 5, "\(verdict): \(session.timing)")
+            XCTAssertEqual([session.timing.early, session.timing.onTime, session.timing.late].max(), 5, "\(verdict): \(session.timing)")
+            XCTAssertEqual(session.lastTiming?.verdict, verdict)
+        }
+    }
+
     func testOneHeldNoteDoesNotPassTheSameNoteTwiceOnTheMicrophone() {
         let session = session("guitar-romance", mode: .slow)
         XCTAssertEqual(session.piece?.events[1].notes, [59])
@@ -204,6 +246,7 @@ final class TimingAndHandsTests: XCTestCase {
         for step in 1...20 { tick(session, beat: Double(step)) }
         XCTAssertEqual(session.index, 1, "Holding the keys is not playing them again")
         release([48, 64], session, beat: 21)
+        XCTAssertNil(session.lastHold, "Waiting on a chord is not a fault in Slow mode")
         press([48, 64], session, beat: 22)
         XCTAssertEqual(session.index, 2)
         XCTAssertEqual(session.mistakes, 0)
