@@ -301,6 +301,12 @@ struct NoteReadingView: View {
     }
 
     private func hearStep() {
+        if step.kind == .quiz, let question = quiz.question, !question.notes.isEmpty {
+            // The length is part of the question, and speech would cut the note off.
+            model.voice.stop()
+            model.playLine(question.notes, beatsPerBar: nil)
+            return
+        }
         if step.notes.count > 1 {
             // Read from left to right, with each note as long as it is written.
             model.voice.stop()
@@ -308,9 +314,7 @@ struct NoteReadingView: View {
             return
         }
         let midis: [Int]
-        if step.kind == .quiz {
-            midis = quiz.question?.notes.map(\.midi) ?? []
-        } else if step.kind == .practice, let current = session.current {
+        if step.kind == .practice, let current = session.current {
             midis = [current.midi]
         } else {
             midis = step.notes.map(\.midi)
