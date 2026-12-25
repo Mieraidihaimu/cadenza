@@ -1,3 +1,4 @@
+import Accelerate
 import Foundation
 
 enum TimingVerdict: String, Codable, Sendable {
@@ -84,14 +85,34 @@ struct HoldResult: Equatable, Sendable {
     }
 }
 
-/// Finds the newest attack in a block of microphone samples.
+/// A click pitched above the notes, so the microphone can tell it from a plucked string.
+enum MetronomeSound {
+    static let beat = 4200.0
+    static let downbeat = 5600.0
+
+    static func render(frequency: Double, gain: Double, sampleRate: Double) -> [Float] {
+        let attack = 0.002
+        return (0..<Int(0.03 * sampleRate)).map { index in
+            let t = Double(index) / sampleRate
+            // A sudden start would spread the click over every pitch.
+            let rise = t < attack ? 0.5 - 0.5 * cos(.pi * t / attack) : 1
+            return Float(gain * rise * exp(-t * 160) * sin(2 * .pi * frequency * t))
+        }
+    }
+}
+
+/// Finds the attacks in a block of microphone samples.
 enum OnsetFinder {
+    /// Above the written notes and below the metronome.
+    private static let cutoff = 1300.0
+
     private static let window = 1024
     private static let hop = 256
 
-    /// Seconds between the newest attack and the end of the samples, or nil when nothing was struck.
-    static func secondsSinceOnset(in samples: [Float], sampleRate: Double) -> TimeInterval? {
-        guard samples.count >= window * 2, sampleRate > 0 else { return nil }
+    /// Seconds between each attack and the end of the samples, oldest first.
+    static func secondsSinceOnsets(in samples: [Float], sampleRate: Double) -> [TimeInterval] {
+        guard samples.count >= window * 2, sampleRate > 0 else { return [] }
+        let samples = lowPassed(samples, sampleRate: sampleRate)
         var energies: [Double] = []
         var start = 0
         while start + window <= samples.count {
@@ -99,17 +120,33 @@ enum OnsetFinder {
             start += hop
         }
         let lag = window / hop
-        var newest: Int?
+        var attacks: [Int] = []
         var wasRising = false
         for index in lag..<max(lag, energies.count) {
             let isRising = energies[index] > 0.02 && energies[index] > energies[index - lag] * 1.6
             // The first window that rises has only just reached the attack.
-            if isRising, !wasRising { newest = index }
+            if isRising, !wasRising { attacks.append(index * hop + window - hop) }
             wasRising = isRising
         }
-        guard let newest else { return nil }
-        let attack = newest * hop + window - hop
-        return Double(samples.count - attack) / sampleRate
+        return attacks.map { Double(samples.count - $0) / sampleRate }
+    }
+
+    /// A fourth-order Butterworth low-pass filter.
+    static func lowPassed(_ samples: [Float], sampleRate: Double) -> [Float] {
+        guard sampleRate > cutoff * 2 else { return samples }
+        let omega = 2 * Double.pi * cutoff / sampleRate
+        let coefficients = [0.5412, 1.3066].flatMap { quality in
+            let alpha = sin(omega) / (2 * quality)
+            let b1 = 1 - cos(omega)
+            return [b1 / 2, b1, b1 / 2, -2 * cos(omega), 1 - alpha].map { $0 / (1 + alpha) }
+        }
+        guard var filter = vDSP.Biquad(
+            coefficients: coefficients,
+            channelCount: 1,
+            sectionCount: 2,
+            ofType: Float.self
+        ) else { return samples }
+        return filter.apply(input: samples)
     }
 }
 

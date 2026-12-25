@@ -14,8 +14,8 @@ final class TimedPlayer {
     private var nextKey = 0
     private var isAttached = false
 
-    private lazy var beatClick = Self.click(frequency: 1500, gain: 0.35)
-    private lazy var downbeatClick = Self.click(frequency: 2200, gain: 0.5)
+    private lazy var beatClick = MetronomeSound.render(frequency: MetronomeSound.beat, gain: 0.35, sampleRate: Self.sampleRate)
+    private lazy var downbeatClick = MetronomeSound.render(frequency: MetronomeSound.downbeat, gain: 0.5, sampleRate: Self.sampleRate)
 
     /// Starts the audio engine ahead of time, so the first click is not held up.
     func prepare() {
@@ -83,14 +83,6 @@ final class TimedPlayer {
             return true
         } catch {
             return false
-        }
-    }
-
-    private static func click(frequency: Double, gain: Double) -> [Float] {
-        let count = Int(0.03 * sampleRate)
-        return (0..<count).map { index in
-            let t = Double(index) / sampleRate
-            return Float(gain * exp(-t * 160) * sin(2 * .pi * frequency * t))
         }
     }
 }

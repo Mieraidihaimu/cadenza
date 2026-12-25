@@ -100,8 +100,9 @@ final class PracticeSession: ObservableObject {
     private var previousRMS = 0.0
     private var stableWrongCount = 0
     private var ignoreMicUntil: Date?
-    private var lastOnsetAt: Date?
-    private var consumedOnsetAt: Date?
+    /// Attacks heard and not yet credited to a note, oldest first.
+    private var freshOnsets: [Date] = []
+    private var newestOnsetAt: Date?
     private var accompaniedIndex: Int?
 
     /// A missed note waits this long for a MIDI message that is still in flight.
@@ -176,8 +177,8 @@ final class PracticeSession: ObservableObject {
         lastOnscreenAt = nil
         onscreenConsumed = true
         stableWrongCount = 0
-        lastOnsetAt = nil
-        consumedOnsetAt = nil
+        freshOnsets = []
+        newestOnsetAt = nil
         accompaniedIndex = nil
         leadInStart = 0
         leadInEnd = 0
@@ -232,7 +233,7 @@ final class PracticeSession: ObservableObject {
         attempts = attempts.filter { $0.key < index }
         stableWrongCount = 0
         onscreenConsumed = true
-        consumedOnsetAt = lastOnsetAt
+        freshOnsets = []
         accompaniedIndex = nil
         seekClock(to: currentEvent?.beat ?? 0, leadInBeats: mode.keepsTime ? leadInBeats : 0, at: now)
         announceCurrent()
@@ -490,7 +491,19 @@ final class PracticeSession: ObservableObject {
             }
             return
         }
-        noteOnset(in: onsetSamples ?? samples, sampleRate: sampleRate, endsAt: capturedAt ?? now)
+        let endsAt = capturedAt ?? now
+        noteOnsets(in: onsetSamples ?? samples, sampleRate: sampleRate, endsAt: endsAt)
+        if mode.keepsTime, clockStartedAt != nil {
+            // An attack from before this note could be played belongs to something else.
+            let earliest = event.beat - earlyLimit(for: index) / secondsPerBeat
+            freshOnsets.removeAll { runningBeats(at: $0) < earliest }
+        }
+        // Half the samples must follow an attack before their pitch can be its pitch.
+        let settling = Double(samples.count) / sampleRate / 2
+        var struckAt = freshOnsets.last { endsAt.timeIntervalSince($0) >= settling }
+        if struckAt == nil, !repeatsPreviousNote(matchedCurrent ? nextPlayedIndex ?? index : index) {
+            struckAt = freshOnsets.last
+        }
 
         var heard: [Int] = []
         var onset = false
@@ -506,7 +519,7 @@ final class PracticeSession: ObservableObject {
                pitch.rms > 0.03, pitch.confidence > 0.72 {
                 heard = [pitch.midi]
                 // A string that is still ringing from the last note is not a wrong note.
-                onset = hasFreshOnset
+                onset = struckAt != nil
             }
         } else {
             let harmony = PitchDetector.harmony(
@@ -530,26 +543,31 @@ final class PracticeSession: ObservableObject {
             tempoBPM: piece.tempoBPM,
             tempoScale: tempoScale,
             now: now,
-            struckAt: hasFreshOnset ? lastOnsetAt : nil,
+            struckAt: struckAt,
             fromMicrophone: true
         )
     }
 
-    private var nextPlayedEvent: ScoreEvent? {
-        playerEvents.dropFirst(index + 1).first { !$0.isRest }
+    private var nextPlayedIndex: Int? {
+        playerEvents.indices.dropFirst(index + 1).first { !playerEvents[$0].isRest }
     }
 
-    private var hasFreshOnset: Bool {
-        guard let lastOnsetAt else { return false }
-        guard let consumedOnsetAt else { return true }
-        return lastOnsetAt.timeIntervalSince(consumedOnsetAt) > 0.1
+    private func repeatsPreviousNote(_ eventIndex: Int) -> Bool {
+        eventIndex > 0 && playerEvents[eventIndex - 1].notes == playerEvents[eventIndex].notes
     }
 
-    private func noteOnset(in samples: [Float], sampleRate: Double, endsAt: Date) {
-        guard let age = OnsetFinder.secondsSinceOnset(in: samples, sampleRate: sampleRate) else { return }
-        let struckAt = endsAt.addingTimeInterval(-age)
-        if let lastOnsetAt, struckAt.timeIntervalSince(lastOnsetAt) < 0.1 { return }
-        lastOnsetAt = struckAt
+    private func noteOnsets(in samples: [Float], sampleRate: Double, endsAt: Date) {
+        for age in OnsetFinder.secondsSinceOnsets(in: samples, sampleRate: sampleRate) {
+            let struckAt = endsAt.addingTimeInterval(-age)
+            if let newestOnsetAt, struckAt.timeIntervalSince(newestOnsetAt) < 0.1 { continue }
+            freshOnsets.append(struckAt)
+            newestOnsetAt = struckAt
+        }
+    }
+
+    private func useOnsets(through struckAt: Date?) {
+        guard let struckAt else { return }
+        freshOnsets.removeAll { $0 <= struckAt }
     }
 
     func evaluate(
@@ -573,21 +591,28 @@ final class PracticeSession: ObservableObject {
         var matched = PitchDetector.matches(heardMIDI: heard, expected: event.notes, guitarLooseOctave: guitarLoose)
         let isDue = !mode.keepsTime || beats >= event.beat - earlyLimit(for: index) / secondsPerBeat
         // One long note must not pass the same note written twice.
-        let isRepeat = index > 0 && playerEvents[index - 1].notes == event.notes
+        let isRepeat = repeatsPreviousNote(index)
         let isStillRinging = fromMicrophone && isRepeat && !matchedCurrent && struckAt == nil
         if !isDue || isStillRinging { matched = false }
 
-        if matched {
+        if fromMicrophone, matchedCurrent, let struckAt, let next = nextPlayedIndex,
+           PitchDetector.matches(heardMIDI: heard, expected: playerEvents[next].notes, guitarLooseOctave: guitarLoose),
+           let result = timingResult(for: next, struckAt: struckAt) {
+            // Judge an early note now. By its beat it may have faded.
+            stableWrongCount = 0
+            recordHit(next, timing: result)
+            useOnsets(through: struckAt)
+        } else if matched {
             stableWrongCount = 0
             if !matchedCurrent {
-                recordHit(index, timing: timingResult(for: event, struckAt: struckAt ?? (onset && !fromMicrophone ? now : nil)))
-                consumedOnsetAt = lastOnsetAt
+                recordHit(index, timing: timingResult(for: index, struckAt: struckAt ?? (onset && !fromMicrophone ? now : nil)))
+                useOnsets(through: mode.keepsTime ? struckAt : newestOnsetAt)
             }
             if mode == .slow {
                 advance(success: true, now: now)
             }
-        } else if matchedCurrent, let next = nextPlayedEvent,
-                  PitchDetector.matches(heardMIDI: heard, expected: next.notes, guitarLooseOctave: guitarLoose) {
+        } else if matchedCurrent, let next = nextPlayedIndex,
+                  PitchDetector.matches(heardMIDI: heard, expected: playerEvents[next].notes, guitarLooseOctave: guitarLoose) {
             // This note is done, so hearing the next one means it came early, not wrong.
             stableWrongCount = 0
         } else if isDue, !isStillRinging {
@@ -598,7 +623,7 @@ final class PracticeSession: ObservableObject {
             }
 
             if stableWrongCount >= 3 {
-                consumedOnsetAt = lastOnsetAt
+                useOnsets(through: struckAt)
                 handleMistake(heard: heard, eventIndex: index, missed: false, now: now)
                 return
             }
@@ -611,11 +636,11 @@ final class PracticeSession: ObservableObject {
         }
     }
 
-    private func timingResult(for event: ScoreEvent, struckAt: Date?) -> TimingResult? {
+    private func timingResult(for eventIndex: Int, struckAt: Date?) -> TimingResult? {
         guard mode.keepsTime, let struckAt, clockStartedAt != nil else { return nil }
-        let offset = (runningBeats(at: struckAt) - event.beat) * secondsPerBeat
+        let offset = (runningBeats(at: struckAt) - playerEvents[eventIndex].beat) * secondsPerBeat
         // An older attack belongs to the note before.
-        guard offset >= -earlyLimit(for: index) else { return nil }
+        guard offset >= -earlyLimit(for: eventIndex) else { return nil }
         return TimingResult(offset: offset, tolerance: TimingResult.microphoneTolerance)
     }
 
