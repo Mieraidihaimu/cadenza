@@ -48,11 +48,7 @@ enum PitchDetector {
             let x = buffer.baseAddress!
             for tau in 1...tauMax {
                 var sum: Float = 0
-                let limit = n - tau
-                for i in 0..<limit {
-                    let delta = x[i] - x[i + tau]
-                    sum += delta * delta
-                }
+                vDSP_distancesq(x, 1, x + tau, 1, &sum, vDSP_Length(n - tau))
                 difference[tau] = sum
             }
         }

@@ -116,9 +116,9 @@ final class TimingAndHandsTests: XCTestCase {
         let quiet = [Float](repeating: 0, count: 6000)
         let tone = ToneSynth.render(midis: [64], duration: 1, sampleRate: rate, instrument: .guitar)
         let samples = quiet + tone.prefix(2192)
-        let age = OnsetFinder.secondsSinceOnset(in: samples, sampleRate: rate)
+        let age = OnsetFinder.secondsSinceOnsets(in: samples, sampleRate: rate).last
         XCTAssertEqual(age ?? 9, 2192 / rate, accuracy: 0.02)
-        XCTAssertNil(OnsetFinder.secondsSinceOnset(in: Array(tone[8000..<16192]), sampleRate: rate))
+        XCTAssertEqual(OnsetFinder.secondsSinceOnsets(in: Array(tone[8000..<16192]), sampleRate: rate), [])
     }
 
     func testGuitarMicrophoneReportsLateNotes() {
@@ -163,44 +163,127 @@ final class TimingAndHandsTests: XCTestCase {
     }
 
     /// Audio arrives in 100 ms chunks and the app may look only every 320 ms on a busy Mac.
-    func testSteadyGuitarPlayingGetsATimingVerdictForEachNote() {
-        for (shift, verdict) in [(-0.3, TimingVerdict.early), (0, .onTime), (0.3, .late)] {
-            let session = PracticeSession()
-            let start = Date()
-            let piece = Library.piece(id: "guitar-open-strings")!
-            session.load(piece, mode: .listen, policy: .continuePlaying)
-            session.start(leadInBeats: 4, tempoScale: 0.8, now: start)
-            let rate = 44100.0
-            let beat = session.secondsPerBeat
-            let firstBeat = session.date(ofBeat: 0)!.timeIntervalSince(start)
-            var audio = [Float](repeating: 0, count: Int(rate * (firstBeat + beat * 12)))
-            for event in piece.events {
-                let begin = Int((firstBeat + event.beat * beat + shift) * rate)
-                let frequency = 440 * pow(2, (Double(event.notes[0]) - 69) / 12)
-                for sample in 0..<Int(beat * 0.92 * rate) where begin + sample < audio.count {
-                    let t = Double(sample) / rate
-                    let wave = (1...6).reduce(0.0) { $0 + sin(2 * .pi * frequency * Double($1) * t) / Double($1) }
-                    audio[begin + sample] += Float(0.3 * min(1, Double(sample) / 200) * exp(-1.8 * t) * wave)
+    /// Plays a guitar piece into the session as microphone audio, with the metronome mixed in.
+    private func playGuitar(
+        _ id: String,
+        shift: Double = 0,
+        gain: Double,
+        clicks: Bool,
+        until lastBeat: Double,
+        decay: Double = 1.8,
+        letsRepeatsRing: Bool = false,
+        pollEvery interval: TimeInterval = 0.13
+    ) -> PracticeSession {
+        let session = PracticeSession()
+        let start = Date()
+        let piece = Library.piece(id: id)!
+        let leadIn = piece.beatsPerBar ?? 4
+        session.load(piece, mode: .listen, policy: .continuePlaying)
+        session.start(leadInBeats: leadIn, tempoScale: 0.8, now: start)
+        let rate = 44100.0
+        let beat = session.secondsPerBeat
+        let firstBeat = session.date(ofBeat: 0)!.timeIntervalSince(start)
+        var audio = [Float](repeating: 0, count: Int(rate * (firstBeat + beat * (lastBeat + 2))))
+
+        var plucks: [(midi: Int, beat: Double, length: Double)] = []
+        for event in piece.events where event.beat <= lastBeat {
+            if letsRepeatsRing, plucks.last?.midi == event.notes[0] {
+                plucks[plucks.count - 1].length += event.durationBeats
+            } else {
+                plucks.append((event.notes[0], event.beat, event.durationBeats))
+            }
+        }
+        for pluck in plucks {
+            let begin = Int((firstBeat + pluck.beat * beat + shift) * rate)
+            let frequency = 440 * pow(2, (Double(pluck.midi) - 69) / 12)
+            for sample in 0..<Int((pluck.length - 0.08) * beat * rate) where begin + sample < audio.count {
+                let t = Double(sample) / rate
+                let wave = (1...6).reduce(0.0) { $0 + sin(2 * .pi * frequency * Double($1) * t) / Double($1) }
+                audio[begin + sample] += Float(gain * min(1, Double(sample) / 200) * exp(-decay * t) * wave)
+            }
+        }
+        if clicks {
+            for number in -leadIn...Int(lastBeat) {
+                let isDownbeat = BeatCursor.isDownbeat(number, beatsPerBar: piece.beatsPerBar)
+                let click = MetronomeSound.render(
+                    frequency: isDownbeat ? MetronomeSound.downbeat : MetronomeSound.beat,
+                    gain: isDownbeat ? 0.5 : 0.35,
+                    sampleRate: rate
+                )
+                let begin = Int((firstBeat + Double(number) * beat) * rate)
+                for (index, value) in click.enumerated() where begin + index < audio.count {
+                    audio[begin + index] += value
                 }
             }
-            var time = 0.4
-            while time < firstBeat + beat * 4.7, session.phase == .listening {
-                let captured = (time / 0.1).rounded(.down) * 0.1
-                let end = Int(captured * rate)
-                session.tick(
-                    samples: Array(audio[max(0, end - 4096)..<end]),
-                    sampleRate: rate, a4: 440, tempoScale: 0.8,
-                    now: start.addingTimeInterval(time),
-                    onsetSamples: Array(audio[max(0, end - 24576)..<end]),
-                    capturedAt: start.addingTimeInterval(captured)
-                )
-                time += 0.32
+        }
+
+        var time = 0.6
+        while time < firstBeat + beat * (lastBeat + 0.7), session.phase == .listening {
+            let captured = (time / 0.1).rounded(.down) * 0.1
+            let end = Int(captured * rate)
+            session.tick(
+                samples: Array(audio[max(0, end - 4096)..<end]),
+                sampleRate: rate, a4: 440, tempoScale: 0.8,
+                now: start.addingTimeInterval(time),
+                onsetSamples: Array(audio[max(0, end - 24576)..<end]),
+                capturedAt: start.addingTimeInterval(captured)
+            )
+            time += interval
+        }
+        return session
+    }
+
+    func testSteadyGuitarPlayingGetsATimingVerdictForEachNote() {
+        for gain in [0.3, 0.1] {
+            for clicks in [false, true] {
+                for (shift, verdict) in [(-0.25, TimingVerdict.early), (0, .onTime), (0.25, .late)] {
+                    let session = playGuitar("guitar-open-strings", shift: shift, gain: gain, clicks: clicks, until: 4)
+                    let label = "\(verdict), gain \(gain), clicks \(clicks): \(session.timing)"
+                    let count = switch verdict {
+                    case .early: session.timing.early
+                    case .onTime: session.timing.onTime
+                    case .late: session.timing.late
+                    }
+                    // The sixth note may already have been played early.
+                    XCTAssertTrue((5...6).contains(session.hits), label)
+                    XCTAssertEqual(session.mistakes, 0, label)
+                    XCTAssertEqual(count, session.hits, label)
+                }
             }
-            XCTAssertEqual(session.hits, 5, "\(verdict)")
-            XCTAssertEqual(session.mistakes, 0, "\(verdict)")
-            XCTAssertEqual(session.timing.total, 5, "\(verdict): \(session.timing)")
-            XCTAssertEqual([session.timing.early, session.timing.onTime, session.timing.late].max(), 5, "\(verdict): \(session.timing)")
-            XCTAssertEqual(session.lastTiming?.verdict, verdict)
+        }
+    }
+
+    func testSlowPollingCreditsEachAttackToItsOwnNote() {
+        // A check can hear one note while the next has just been struck.
+        for interval in stride(from: 0.38, through: 0.46, by: 0.02) {
+            let session = playGuitar("guitar-open-strings", shift: -0.25, gain: 0.3, clicks: true, until: 10, pollEvery: interval)
+            XCTAssertEqual(session.hits, 11, "\(interval)")
+            XCTAssertEqual(session.timing.early, 11, "\(interval): \(session.timing)")
+        }
+    }
+
+    func testMetronomeClicksDoNotPassARingingNoteWrittenAgain() {
+        // Romance opens with B three times, then C and B.
+        let ringing = playGuitar("guitar-romance", gain: 0.3, clicks: true, until: 4, decay: 0.6, letsRepeatsRing: true)
+        XCTAssertEqual(ringing.hits, 3)
+        XCTAssertEqual(ringing.timing.onTime, 3)
+        let plucked = playGuitar("guitar-romance", gain: 0.3, clicks: true, until: 4)
+        XCTAssertEqual(plucked.hits, 5)
+        XCTAssertEqual(plucked.timing.onTime, 5)
+    }
+
+    func testAttacksAreFoundUnderAMetronomeClick() {
+        let rate = 44100.0
+        for frequency in [MetronomeSound.beat, MetronomeSound.downbeat] {
+            let click = MetronomeSound.render(frequency: frequency, gain: 0.5, sampleRate: rate)
+            let silence = [Float](repeating: 0, count: 8820)
+            XCTAssertEqual(OnsetFinder.secondsSinceOnsets(in: silence + click + silence, sampleRate: rate), [])
+
+            let note = ToneSynth.render(midis: [64], duration: 1, sampleRate: rate, instrument: .guitar).prefix(13230)
+            var both = silence + note
+            for (index, value) in click.enumerated() { both[silence.count + index] += value }
+            let age = OnsetFinder.secondsSinceOnsets(in: both, sampleRate: rate).last
+            XCTAssertEqual(age ?? 0, Double(note.count) / rate, accuracy: 0.03)
         }
     }
 
