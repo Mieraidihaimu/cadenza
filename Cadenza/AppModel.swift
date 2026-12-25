@@ -16,6 +16,9 @@ final class AppModel: ObservableObject {
     let settings = AppSettings()
     let microphone = MicrophoneListener()
     let tones = TonePlayer()
+    let timedPlayer = TimedPlayer()
+    let midi = MIDIKeyboard()
+    let progress: ProgressStore
     var tuner = TunerSession()
     var practice = PracticeSession()
     let voice: VoiceCoach
@@ -27,12 +30,23 @@ final class AppModel: ObservableObject {
     @Published var statusLine = "Ready."
     @Published var commandHint = "Say continue, restart, or slower."
 
+    @Published var noteReadingLessonID = NoteReadingLibrary.lessons[0].id
+    /// True once a MIDI key has been played. The microphone is ignored from then on.
+    @Published private(set) var isMIDIActive = false
+    /// Key presses for the note-reading lessons, which keep their own score.
+    let midiKeyPresses = PassthroughSubject<Int, Never>()
+
     private var timer: Timer?
+    private var soundCursor: BeatCursor?
+    private var soundGeneration = -1
     private var lastSpokenFeedback = ""
     private var cancellables: Set<AnyCancellable> = []
 
     init() {
         voice = VoiceCoach(player: tones)
+        // Unit tests run inside the app and must not touch the learner's own progress.
+        let isTesting = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        progress = ProgressStore(url: isTesting ? nil : ProgressStore.defaultURL)
         settings.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
@@ -48,6 +62,30 @@ final class AppModel: ObservableObject {
         voice.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
+        progress.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+        midi.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+        midi.$sourceNames
+            .dropFirst()
+            .sink { [weak self] names in if names.isEmpty { self?.stopUsingMIDI() } }
+            .store(in: &cancellables)
+        midi.onKey = { [weak self] in self?.handleMIDI($0) }
+        midi.start()
+        practice.onEventJudged = { [weak self] index, wasClean in
+            guard let self, let piece = practice.piece else { return }
+            progress.recordEvent(pieceID: piece.id, index: index, wasClean: wasClean)
+        }
+        practice.onFinish = { [weak self] result in
+            guard let self, let piece = practice.piece else { return }
+            progress.recordRun(result, tempoBPM: piece.tempoBPM)
+        }
+        practice.onAccompany = { [weak self] notes, duration in
+            guard let self else { return }
+            timedPlayer.playNotes(notes, duration: duration, instrument: .piano, a4: settings.concertA)
+        }
         startTicker()
         Task { await voice.refresh(port: settings.modelServingPort) }
     }
@@ -60,7 +98,7 @@ final class AppModel: ObservableObject {
     func openPiece(_ piece: Piece, speakIntro: Bool = true) {
         instrument = piece.instrument
         selection = .piece(piece.id)
-        practice.load(piece, mode: settings.pianoPlayMode, policy: settings.mistakePolicy)
+        practice.load(piece, mode: settings.pianoPlayMode, policy: settings.mistakePolicy, hands: practice.piece?.id == piece.id ? practice.hands : .both)
         if speakIntro {
             speak("\(piece.title), by \(piece.composer). \(piece.summary)")
         }
@@ -73,9 +111,23 @@ final class AppModel: ObservableObject {
     }
 
     func openNoteReading() {
-        practice.stop()
+        stopPractice()
         selection = .noteReading
         speak("Note reading. Learn the staff, then name each note or play it.")
+    }
+
+    func open(_ item: DailyPlan.Item) {
+        switch item.kind {
+        case .piece:
+            if let piece = Library.piece(id: item.targetID) { openPiece(piece) }
+        case .lesson:
+            if let lesson = Library.lessons.first(where: { $0.id == item.targetID }) {
+                openLesson(lesson)
+            } else if let reading = NoteReadingLibrary.lessons.first(where: { $0.progressID == item.targetID }) {
+                noteReadingLessonID = reading.id
+                openNoteReading()
+            }
+        }
     }
 
     func startPractice() async {
@@ -85,17 +137,80 @@ final class AppModel: ObservableObject {
             practice.mode = settings.pianoPlayMode
         }
         practice.policy = settings.mistakePolicy
-        if settings.useMicrophone {
+        if settings.useMicrophone, !isMIDIActive {
             await microphone.start()
         }
-        practice.start()
-        speak(practice.feedback.spoken)
+        if practice.mode.keepsTime {
+            // Talking over the count-in would hide the beat and deafen the microphone.
+            voice.stop()
+            practice.hearMicrophoneAgain()
+            timedPlayer.prepare()
+        }
+        practice.start(leadInBeats: leadInBeats, tempoScale: settings.tempoScale)
+        scheduleSounds()
         lastSpokenFeedback = practice.feedback.spoken
+        if practice.mode == .slow {
+            speak(practice.feedback.spoken)
+        }
+    }
+
+    private var leadInBeats: Int {
+        guard settings.countIn, practice.mode.keepsTime else { return 0 }
+        return practice.piece?.countInBeats ?? 4
+    }
+
+    func continueAfterMistake() {
+        quietenForTimedPlaying()
+        practice.continueAfterMistake(leadInBeats: leadInBeats)
+        scheduleSounds()
+    }
+
+    func restartFromPreviousChord() {
+        quietenForTimedPlaying()
+        practice.restartFromPreviousChord(leadInBeats: leadInBeats)
+        scheduleSounds()
+    }
+
+    private func quietenForTimedPlaying() {
+        guard practice.mode.keepsTime else { return }
+        voice.stop()
+        practice.hearMicrophoneAgain()
+    }
+
+    func setHands(_ hands: HandPractice) {
+        practice.setHands(hands)
+        timedPlayer.stop()
+    }
+
+    /// Plays a line of written music in time, with clicks when it has a time signature.
+    func playLine(_ notes: [StaffNote], beatsPerBar: Int?) {
+        timedPlayer.stop()
+        let secondsPerBeat = 60.0 / 80
+        let start = Date().addingTimeInterval(0.15)
+        var beat = 0.0
+        for note in notes {
+            timedPlayer.scheduleNotes(
+                [note.midi],
+                duration: note.durationBeats * secondsPerBeat,
+                at: start.addingTimeInterval(beat * secondsPerBeat),
+                instrument: .piano,
+                a4: settings.concertA
+            )
+            beat += note.durationBeats
+        }
+        guard let beatsPerBar else { return }
+        for click in BeatCursor.wholeBeats(in: 0..<beat) {
+            timedPlayer.scheduleClick(
+                at: start.addingTimeInterval(Double(click) * secondsPerBeat),
+                isDownbeat: BeatCursor.isDownbeat(click, beatsPerBar: beatsPerBar)
+            )
+        }
     }
 
     func stopPractice() {
         practice.stop()
         microphone.stop()
+        timedPlayer.stop()
     }
 
     func hearCurrent() {
@@ -120,6 +235,7 @@ final class AppModel: ObservableObject {
             port: settings.modelServingPort
         )
         statusLine = text
+        guard settings.voiceCoaching else { return }
         practice.ignoreMicrophone(for: min(4.0, 0.8 + Double(text.count) * 0.05))
     }
 
@@ -138,11 +254,11 @@ final class AppModel: ObservableObject {
         let text = raw.lowercased()
         commandHint = "Heard: \(raw)"
         if text.contains("continue") {
-            practice.continueAfterMistake()
             speak("Continuing.")
+            continueAfterMistake()
         } else if text.contains("restart") || text.contains("back") || text.contains("previous") {
-            practice.restartFromPreviousChord()
             speak("Back to the previous chord.")
+            restartFromPreviousChord()
         } else if text.contains("slow") {
             settings.pianoPlayMode = .slow
             practice.mode = .slow
@@ -172,7 +288,74 @@ final class AppModel: ObservableObject {
         }
     }
 
+    // MARK: MIDI
+
+    private func handleMIDI(_ event: MIDIKeyEvent) {
+        guard settings.useMIDI else { return }
+        if event.isDown, !isMIDIActive { isMIDIActive = true }
+        if event.isDown, settings.soundMIDIKeys {
+            timedPlayer.soundKey(event.midi, a4: settings.concertA)
+        }
+        if selection == .noteReading {
+            if event.isDown { midiKeyPresses.send(event.midi) }
+            return
+        }
+        guard case .piece = selection, practice.piece?.instrument == .piano else { return }
+        if event.isDown {
+            practice.midiNoteOn(event.midi, at: event.time, tempoScale: settings.tempoScale)
+        } else {
+            practice.midiNoteOff(event.midi, at: event.time)
+        }
+        handlePracticeSpeech()
+    }
+
+    func stopUsingMIDI() {
+        isMIDIActive = false
+        practice.midiDisconnected()
+        guard practice.phase == .listening, settings.useMicrophone else { return }
+        Task { await microphone.start() }
+    }
+
+    // MARK: Sounds that follow the clock
+
+    /// Queues clicks and Cadenza's hand a little ahead, so they stay on the beat when the app is busy.
+    private func scheduleSounds() {
+        if soundGeneration != practice.clockGeneration {
+            soundGeneration = practice.clockGeneration
+            soundCursor = nil
+            timedPlayer.stop()
+        }
+        guard practice.phase == .listening, practice.mode.keepsTime, let piece = practice.piece else { return }
+        let now = Date()
+        let playhead = practice.playheadBeats(at: now, tempoScale: settings.tempoScale)
+        if soundGeneration != practice.clockGeneration {
+            // The tempo changed, so everything queued is at the old speed.
+            soundGeneration = practice.clockGeneration
+            soundCursor = nil
+            timedPlayer.stop()
+        }
+        var cursor = soundCursor ?? BeatCursor(startingAt: playhead - 0.02)
+        let due = cursor.advance(to: min(playhead + 0.3 / practice.secondsPerBeat, piece.durationBeats))
+        soundCursor = cursor
+        for beat in BeatCursor.wholeBeats(in: due) {
+            guard settings.metronome || practice.isCountingIn(atBeat: Double(beat)),
+                  let date = practice.date(ofBeat: Double(beat)) else { continue }
+            timedPlayer.scheduleClick(at: date, isDownbeat: BeatCursor.isDownbeat(beat, beatsPerBar: piece.beatsPerBar))
+        }
+        for event in practice.accompaniment(in: due) {
+            guard let date = practice.date(ofBeat: event.beat) else { continue }
+            timedPlayer.scheduleNotes(
+                event.notes,
+                duration: event.durationBeats * practice.secondsPerBeat,
+                at: date,
+                instrument: .piano,
+                a4: settings.concertA
+            )
+        }
+    }
+
     private func tick() {
+        scheduleSounds()
         let samples = microphone.latest(count: 4096)
         if selection == .tuner {
             let estimate = PitchDetector.yin(samples: samples, sampleRate: microphone.sampleRate, minHz: 70, maxHz: 400, a4: settings.concertA)
@@ -189,12 +372,16 @@ final class AppModel: ObservableObject {
             samples: samples,
             sampleRate: microphone.sampleRate,
             a4: settings.concertA,
-            tempoScale: settings.tempoScale
+            tempoScale: settings.tempoScale,
+            onsetSamples: microphone.latest(count: 8192),
+            usesMicrophone: !isMIDIActive
         )
         handlePracticeSpeech()
     }
 
     private func handlePracticeSpeech() {
+        // Speaking while the music runs would cover the beat and stop the microphone from hearing notes.
+        if practice.mode.keepsTime, practice.phase == .listening { return }
         let spoken = practice.feedback.spoken
         guard !spoken.isEmpty, spoken != lastSpokenFeedback else { return }
         lastSpokenFeedback = spoken

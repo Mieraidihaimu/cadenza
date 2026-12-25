@@ -5,25 +5,26 @@ struct StaffView: View {
     var highlightID: String? = nil
     var showNames: Bool = false
     var grandStaff: Bool = false
+    var keyFifths: Int = 0
+    var beatsPerBar: Int? = nil
 
     private let lineSpacing: CGFloat = 12
     private let noteSpacing: CGFloat = 36
 
     var body: some View {
-        let staffCount = grandStaff || usesBothClefs ? 2 : 1
-        let height = staffCount == 2 ? 188.0 : 112.0
+        let hasTwoStaves = grandStaff || usesBothClefs
         Canvas { context, size in
-            if staffCount == 2 {
-                drawStaff(context: context, size: size, clef: .treble, originY: 16)
-                drawStaff(context: context, size: size, clef: .bass, originY: 108)
-                drawBrace(context: context, top: 16, bottom: 108 + lineSpacing * 4)
+            let painter = StaffPainter(context: context, lineSpacing: lineSpacing)
+            if hasTwoStaves {
+                drawStaff(painter, size: size, clef: .treble, originY: 16)
+                drawStaff(painter, size: size, clef: .bass, originY: 108)
+                painter.brace(x: 12, top: 16, bottom: 108 + lineSpacing * 4)
             } else {
-                let clef = notes.first?.clef ?? .treble
-                drawStaff(context: context, size: size, clef: clef, originY: 28)
+                drawStaff(painter, size: size, clef: notes.first?.clef ?? .treble, originY: 28)
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: height)
+        .frame(height: hasTwoStaves ? 188 : 112)
         .background(CadenzaTheme.panel, in: RoundedRectangle(cornerRadius: 16))
         .accessibilityLabel(accessibilityText)
     }
@@ -33,98 +34,60 @@ struct StaffView: View {
     }
 
     private var accessibilityText: String {
-        if notes.isEmpty { return "Empty music staff" }
-        let names = notes.map { Pitch.spokenName(midi: $0.midi) }.joined(separator: ", ")
-        return "Staff showing \(names)"
+        let key = keyFifths == 0 ? "" : ", key signature of \(KeySignature.majorKeyName(fifths: keyFifths))"
+        if notes.isEmpty { return "Empty music staff\(key)" }
+        let names = notes.map { "\($0.spokenName) \(NoteValue(beats: $0.durationBeats).name)" }.joined(separator: ", ")
+        return "Staff showing \(names)\(key)"
     }
 
-    private func drawStaff(context: GraphicsContext, size: CGSize, clef: Clef, originY: CGFloat) {
+    private func drawStaff(_ painter: StaffPainter, size: CGSize, clef: Clef, originY: CGFloat) {
         let left: CGFloat = 58
-        let right = size.width - 18
-        for line in 0..<5 {
-            let y = originY + CGFloat(line) * lineSpacing
-            var path = Path()
-            path.move(to: CGPoint(x: left, y: y))
-            path.addLine(to: CGPoint(x: right, y: y))
-            context.stroke(path, with: .color(CadenzaTheme.cream.opacity(0.85)), lineWidth: 1.2)
+        painter.staffLines(from: left, to: size.width - 18, originY: originY)
+        painter.clef(clef, x: 30, originY: originY)
+        var x = painter.keySignature(fifths: keyFifths, clef: clef, x: left + 12, originY: originY)
+        if let beatsPerBar {
+            x += 6
+            painter.timeSignature(beatsPerBar: beatsPerBar, x: x, originY: originY)
+            x += 6
         }
-
-        let clefLabel = Text(clef == .treble ? "𝄞" : "𝄢")
-            .font(.system(size: clef == .treble ? 46 : 40))
-            .foregroundStyle(CadenzaTheme.gold)
-        let clefY = clef == .treble ? originY + lineSpacing * 1.7 : originY + lineSpacing * 1.5
-        context.draw(clefLabel, at: CGPoint(x: 30, y: clefY), anchor: .center)
-
-        let visible = notes.enumerated().filter { $0.element.clef == clef }
         // On a grand staff, keep each clef's notes in their own column so middle C can be read on both staves.
-        let columnOffset: CGFloat = (grandStaff || usesBothClefs) && clef == .bass ? noteSpacing : 0
-        for (drawIndex, item) in visible.enumerated() {
-            let x = left + 36 + columnOffset + CGFloat(drawIndex) * noteSpacing
-            drawNote(
-                context: context,
-                note: item.element,
-                x: x,
-                originY: originY,
-                highlighted: item.element.id == highlightID
-            )
-        }
-    }
+        x += (grandStaff || usesBothClefs) && clef == .bass ? noteSpacing + 24 : 24
 
-    private func drawNote(context: GraphicsContext, note: StaffNote, x: CGFloat, originY: CGFloat, highlighted: Bool) {
-        let step = StaffLayout.staffStep(midi: note.midi, clef: note.clef)
-        let bottomLineY = originY + lineSpacing * 4
-        let y = bottomLineY - CGFloat(step) * (lineSpacing / 2)
-        let color = highlighted ? CadenzaTheme.gold : CadenzaTheme.cream
-
-        for ledger in StaffLayout.ledgerSteps(for: step) {
-            let ledgerY = bottomLineY - CGFloat(ledger) * (lineSpacing / 2)
-            var path = Path()
-            path.move(to: CGPoint(x: x - 12, y: ledgerY))
-            path.addLine(to: CGPoint(x: x + 12, y: ledgerY))
-            context.stroke(path, with: .color(CadenzaTheme.cream.opacity(0.9)), lineWidth: 1.2)
-        }
-
-        if let accidental = StaffLayout.accidental(midi: note.midi) {
-            let mark = Text(accidental.symbol)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(color)
-            context.draw(mark, at: CGPoint(x: x - 16, y: y), anchor: .center)
-        }
-
-        let head = CGRect(x: x - 7, y: y - 5, width: 14, height: 10)
-        context.fill(Path(ellipseIn: head), with: .color(color))
-
-        var stem = Path()
-        if StaffLayout.stemUp(step: step) {
-            stem.move(to: CGPoint(x: x + 6.5, y: y))
-            stem.addLine(to: CGPoint(x: x + 6.5, y: y - 32))
-        } else {
-            stem.move(to: CGPoint(x: x - 6.5, y: y))
-            stem.addLine(to: CGPoint(x: x - 6.5, y: y + 32))
-        }
-        context.stroke(stem, with: .color(color), lineWidth: 1.4)
-
-        if showNames {
-            let label = Text(Pitch.name(midi: note.midi))
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(CadenzaTheme.gold)
-            // Ledger notes sit outside the staff, so a name under the staff lands on the notehead.
-            if step < 0 || step > 8 {
-                context.draw(label, at: CGPoint(x: x + 14, y: y), anchor: .leading)
-            } else {
-                let labelY = note.clef == .bass || !(grandStaff || usesBothClefs)
-                    ? originY + lineSpacing * 4 + 18
-                    : originY - 12
-                context.draw(label, at: CGPoint(x: x, y: labelY), anchor: .center)
+        var tracker = AccidentalTracker(keyFifths: keyFifths)
+        var beat = 0.0
+        for note in notes where note.clef == clef {
+            if let beatsPerBar, beat > 0, beat.truncatingRemainder(dividingBy: Double(beatsPerBar)) < 0.001 {
+                painter.barLine(x: x - noteSpacing * 0.25, originY: originY)
+                x += noteSpacing * 0.5
+                tracker.startBar()
             }
+            draw(note, accidental: tracker.mark(for: note.written), painter: painter, x: x, originY: originY)
+            beat += note.durationBeats
+            x += noteSpacing * (note.durationBeats >= 2 ? 1.4 : 1)
         }
     }
 
-    private func drawBrace(context: GraphicsContext, top: CGFloat, bottom: CGFloat) {
-        var path = Path()
-        path.move(to: CGPoint(x: 12, y: top))
-        path.addQuadCurve(to: CGPoint(x: 12, y: (top + bottom) / 2), control: CGPoint(x: 2, y: top + 18))
-        path.addQuadCurve(to: CGPoint(x: 12, y: bottom), control: CGPoint(x: 2, y: bottom - 18))
-        context.stroke(path, with: .color(CadenzaTheme.gold.opacity(0.8)), lineWidth: 2)
+    private func draw(_ note: StaffNote, accidental: Accidental?, painter: StaffPainter, x: CGFloat, originY: CGFloat) {
+        let step = note.written.staffStep(clef: note.clef)
+        let color = note.id == highlightID ? CadenzaTheme.gold : CadenzaTheme.cream
+        painter.notes(
+            [StaffPainter.Head(step: step, accidental: accidental, color: color)],
+            value: NoteValue(beats: note.durationBeats),
+            x: x,
+            originY: originY,
+            stemUp: StaffLayout.stemUp(step: step),
+            stemColor: color
+        )
+        guard showNames else { return }
+        let label = Text(note.name)
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(CadenzaTheme.gold)
+        // Ledger notes sit outside the staff, so a name under the staff lands on the notehead.
+        if step < 0 || step > 8 {
+            painter.context.draw(label, at: CGPoint(x: x + 14, y: painter.y(step: step, originY: originY)), anchor: .leading)
+        } else {
+            let isBelow = note.clef == .bass || !(grandStaff || usesBothClefs)
+            painter.context.draw(label, at: CGPoint(x: x, y: isBelow ? originY + lineSpacing * 4 + 18 : originY - 12), anchor: .center)
+        }
     }
 }

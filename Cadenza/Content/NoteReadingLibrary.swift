@@ -4,6 +4,7 @@ enum NoteReadingKind: String, Sendable {
     case teach
     case readLine
     case practice
+    case quiz
 }
 
 struct NoteReadingStep: Identifiable, Hashable, Sendable {
@@ -15,6 +16,9 @@ struct NoteReadingStep: Identifiable, Hashable, Sendable {
     var clef: Clef?
     var notes: [StaffNote]
     var showNames: Bool
+    var keyFifths = 0
+    var beatsPerBar: Int? = nil
+    var quiz: TheoryTopic? = nil
 }
 
 struct NoteReadingLesson: Identifiable, Hashable, Sendable {
@@ -22,6 +26,9 @@ struct NoteReadingLesson: Identifiable, Hashable, Sendable {
     var title: String
     var summary: String
     var steps: [NoteReadingStep]
+
+    /// Keeps note-reading lessons apart from the instrument lessons in saved progress.
+    var progressID: String { "reading-\(id)" }
 }
 
 enum NoteReadingLibrary {
@@ -31,6 +38,9 @@ enum NoteReadingLibrary {
         bassLesson,
         middleCLesson,
         readLineLesson,
+        rhythmLesson,
+        accidentalsLesson,
+        keySignaturesLesson,
         practiceLesson
     ]
 
@@ -238,6 +248,193 @@ enum NoteReadingLibrary {
                 clef: .bass,
                 notes: notes([48, 50, 52, 53, 55, 53, 52, 50, 48], clef: .bass, prefix: "line-bass"),
                 showNames: false
+            )
+        ]
+    )
+
+    /// Notes with their lengths. Black keys are written as flats when asked.
+    private static func line(_ items: [(Int, Double)], clef: Clef = .treble, flats: Bool = false, prefix: String) -> [StaffNote] {
+        items.enumerated().map { index, item in
+            StaffNote(id: "\(prefix)-\(index)-\(item.0)", midi: item.0, clef: clef, durationBeats: item.1, prefersFlat: flats)
+        }
+    }
+
+    private static let rhythmLesson = NoteReadingLesson(
+        id: "rhythm",
+        title: "Rhythm",
+        summary: "The shape of a note tells you how long to hold it. The time signature tells you how to count.",
+        steps: [
+            NoteReadingStep(
+                id: "rhythm-1",
+                title: "Whole, half and quarter notes",
+                instruction: "An open note with no stem is a whole note: hold it for 4 beats. An open note with a stem is a half note: 2 beats. A filled note with a stem is a quarter note: 1 beat. Press Hear this step and count along with the clicks.",
+                spoken: "A whole note lasts four beats, a half note two, and a quarter note one.",
+                kind: .teach,
+                clef: .treble,
+                notes: line([(67, 4), (67, 2), (67, 2), (67, 1), (67, 1), (67, 1), (67, 1)], prefix: "values"),
+                showNames: false,
+                beatsPerBar: 4
+            ),
+            NoteReadingStep(
+                id: "rhythm-2",
+                title: "Eighth notes",
+                instruction: "A flag on the stem halves a quarter note. Two eighth notes fit in one beat. Count one-and, two-and.",
+                spoken: "Two eighth notes fit in one beat. Count one and, two and.",
+                kind: .teach,
+                clef: .treble,
+                notes: line([(67, 1), (67, 1), (67, 0.5), (67, 0.5), (67, 1), (67, 0.5), (67, 0.5), (67, 0.5), (67, 0.5), (67, 2)], prefix: "eighths"),
+                showNames: false,
+                beatsPerBar: 4
+            ),
+            NoteReadingStep(
+                id: "rhythm-3",
+                title: "Dots and three in a bar",
+                instruction: "A dot after a note adds half its length again, so a dotted half note lasts 3 beats. The time signature 3/4 means three quarter-note beats in each bar. The vertical bar lines show where each group of three ends.",
+                spoken: "A dot adds half the length again. In three four time, count one, two, three.",
+                kind: .teach,
+                clef: .treble,
+                notes: line([(64, 1), (65, 1), (67, 1), (67, 3), (67, 2), (65, 1), (64, 3)], prefix: "dots"),
+                showNames: false,
+                beatsPerBar: 3
+            ),
+            NoteReadingStep(
+                id: "rhythm-4",
+                title: "Read a rhythm",
+                instruction: "Play each highlighted note. Hear the line first, then say the count aloud as you play: long notes wait for their beats.",
+                spoken: "Hear the line, then play each note and count its beats.",
+                kind: .readLine,
+                clef: .treble,
+                notes: line([(60, 1), (62, 1), (64, 2), (65, 0.5), (64, 0.5), (62, 1), (60, 2)], prefix: "rhythm-line"),
+                showNames: false,
+                beatsPerBar: 4
+            ),
+            NoteReadingStep(
+                id: "rhythm-5",
+                title: "How long is it?",
+                instruction: "Look at the shape of the note, then choose how many beats it lasts.",
+                spoken: "How many beats does this note last?",
+                kind: .quiz,
+                clef: .treble,
+                notes: [],
+                showNames: false,
+                quiz: .rhythm
+            )
+        ]
+    )
+
+    private static let accidentalsLesson = NoteReadingLesson(
+        id: "accidentals",
+        title: "Sharps and flats",
+        summary: "A sharp moves a note up to the very next key. A flat moves it down. A natural cancels both.",
+        steps: [
+            NoteReadingStep(
+                id: "accidentals-1",
+                title: "Sharps",
+                instruction: "A sharp sign ♯ in front of a note means play the very next key to the right. F sharp is the black key just right of F. The note keeps its place on the staff.",
+                spoken: "A sharp means play the very next key to the right.",
+                kind: .teach,
+                clef: .treble,
+                notes: line([(65, 1), (66, 1), (67, 1), (68, 1)], prefix: "sharps"),
+                showNames: true
+            ),
+            NoteReadingStep(
+                id: "accidentals-2",
+                title: "Flats",
+                instruction: "A flat sign ♭ means play the very next key to the left. B flat is the black key just left of B. The same black key can have two names: A sharp and B flat are one key.",
+                spoken: "A flat means play the very next key to the left.",
+                kind: .teach,
+                clef: .treble,
+                notes: line([(71, 1), (70, 1), (69, 1), (68, 1)], flats: true, prefix: "flats"),
+                showNames: true
+            ),
+            NoteReadingStep(
+                id: "accidentals-3",
+                title: "How long a sharp lasts",
+                instruction: "A sharp or flat stays in force until the bar line. The second F in this bar is also F sharp, with no new sign. A natural sign ♮ cancels it. After the bar line, everything goes back to normal.",
+                spoken: "A sharp lasts until the bar line, unless a natural sign cancels it.",
+                kind: .teach,
+                clef: .treble,
+                notes: line([(66, 1), (67, 1), (66, 1), (65, 1), (65, 2), (67, 2)], prefix: "natural"),
+                showNames: true,
+                beatsPerBar: 4
+            ),
+            NoteReadingStep(
+                id: "accidentals-4",
+                title: "Read sharps and flats",
+                instruction: "Name each note with its sharp or flat, or play it on the keyboard.",
+                spoken: "Name the note, or play it.",
+                kind: .quiz,
+                clef: .treble,
+                notes: [],
+                showNames: false,
+                quiz: .accidentals
+            )
+        ]
+    )
+
+    private static let keySignaturesLesson = NoteReadingLesson(
+        id: "key-signatures",
+        title: "Key signatures",
+        summary: "Sharps or flats after the clef apply to every matching note in the piece.",
+        steps: [
+            NoteReadingStep(
+                id: "keys-1",
+                title: "One sharp: G major",
+                instruction: "One sharp after the clef sits on the F line. It turns every F in the piece into F sharp, in every octave. No sign is printed beside the note itself. This is the key of G major.",
+                spoken: "One sharp means every F is F sharp. This is G major.",
+                kind: .teach,
+                clef: .treble,
+                notes: line([(67, 1), (69, 1), (71, 1), (72, 1), (74, 1), (76, 1), (78, 1), (79, 1)], prefix: "g-major"),
+                showNames: true,
+                keyFifths: 1,
+                beatsPerBar: 4
+            ),
+            NoteReadingStep(
+                id: "keys-2",
+                title: "One flat: F major",
+                instruction: "One flat after the clef sits on the B line. It turns every B into B flat. This is the key of F major.",
+                spoken: "One flat means every B is B flat. This is F major.",
+                kind: .teach,
+                clef: .treble,
+                notes: line([(65, 1), (67, 1), (69, 1), (70, 1), (72, 1), (74, 1), (76, 1), (77, 1)], flats: true, prefix: "f-major"),
+                showNames: true,
+                keyFifths: -1,
+                beatsPerBar: 4
+            ),
+            NoteReadingStep(
+                id: "keys-3",
+                title: "Name the key",
+                instruction: "Sharps always arrive in the same order: F C G D A E B. The major key is the note just above the last sharp. Flats arrive in the opposite order. With one flat the key is F, and with more, the second-last flat names it.",
+                spoken: "The major key is the note just above the last sharp.",
+                kind: .teach,
+                clef: .treble,
+                notes: line([(74, 1), (76, 1), (78, 1), (79, 1), (81, 1), (79, 1), (78, 1), (74, 1)], prefix: "d-major"),
+                showNames: true,
+                keyFifths: 2,
+                beatsPerBar: 4
+            ),
+            NoteReadingStep(
+                id: "keys-4",
+                title: "Read in G major",
+                instruction: "Play each highlighted note. Check the key signature before you play an F.",
+                spoken: "Read the line in G major. Remember the sharp.",
+                kind: .readLine,
+                clef: .treble,
+                notes: line([(67, 1), (66, 1), (67, 1), (69, 1), (71, 2), (66, 1), (67, 1)], prefix: "g-line"),
+                showNames: false,
+                keyFifths: 1,
+                beatsPerBar: 4
+            ),
+            NoteReadingStep(
+                id: "keys-5",
+                title: "Which key is it?",
+                instruction: "Read the key signature, then choose the major key.",
+                spoken: "Which major key has this key signature?",
+                kind: .quiz,
+                clef: .treble,
+                notes: [],
+                showNames: false,
+                quiz: .keySignatures
             )
         ]
     )

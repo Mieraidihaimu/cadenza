@@ -7,6 +7,9 @@ struct HighwayNote: Identifiable, Equatable, Sendable {
     var startBeat: Double
     var durationBeats: Double
     var isLeftHand: Bool
+    var finger: Int? = nil
+    /// Cadenza plays this note, so it is drawn faintly.
+    var isAccompaniment: Bool = false
 
     var endBeat: Double { startBeat + durationBeats }
 }
@@ -50,15 +53,17 @@ enum PianoHighway {
     static let pixelsPerBeat: CGFloat = 34
     static let height: CGFloat = 118
 
-    static func notes(for piece: Piece) -> [HighwayNote] {
+    static func notes(for piece: Piece, practising practice: HandPractice = .both) -> [HighwayNote] {
         piece.events.flatMap { event in
-            event.notes.map { midi in
+            event.parts.map { note in
                 HighwayNote(
-                    id: "\(event.id)-\(midi)",
-                    midi: midi,
+                    id: "\(event.id)-\(note.midi)",
+                    midi: note.midi,
                     startBeat: event.beat,
-                    durationBeats: max(event.durationBeats, 0.25),
-                    isLeftHand: midi < 60
+                    durationBeats: max(note.durationBeats, 0.25),
+                    isLeftHand: note.hand == .left,
+                    finger: note.finger,
+                    isAccompaniment: !practice.includes(note)
                 )
             }
         }

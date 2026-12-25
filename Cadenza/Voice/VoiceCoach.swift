@@ -56,6 +56,12 @@ final class VoiceCoach: ObservableObject {
         }
     }
 
+    func stop() {
+        speakTask?.cancel()
+        synthesizer.stopSpeaking(at: .immediate)
+        player.stop()
+    }
+
     func explainMistake(
         heard: [Int],
         expected: ScoreEvent,

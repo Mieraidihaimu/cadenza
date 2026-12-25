@@ -2,6 +2,7 @@ import SwiftUI
 
 struct LessonView: View {
     @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var settings: AppSettings
     let lesson: Lesson
     @State private var stepIndex = 0
 
@@ -11,6 +12,15 @@ struct LessonView: View {
 
     private var step: LessonStep {
         lesson.steps[safeIndex]
+    }
+
+    private var fingers: [Int: Int] {
+        Dictionary(step.targets.compactMap { note in note.finger.map { (note.midi, $0) } }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Where the learner left off, or the start once every step is done.
+    private var firstOpenStep: Int {
+        lesson.steps.firstIndex { !model.progress.isStepComplete($0.id) } ?? 0
     }
 
     var body: some View {
@@ -23,7 +33,14 @@ struct LessonView: View {
                     Text(lesson.title)
                         .font(.system(size: 34, weight: .semibold, design: .serif))
                         .foregroundStyle(CadenzaTheme.cream)
-                    Text("Step \(safeIndex + 1) of \(lesson.steps.count)")
+                    HStack(spacing: 8) {
+                        Text("Step \(safeIndex + 1) of \(lesson.steps.count)")
+                        if model.progress.isLessonComplete(lesson.id) {
+                            Label("Lesson done", systemImage: "checkmark.circle.fill").foregroundStyle(CadenzaTheme.good)
+                        } else if model.progress.isStepComplete(step.id) {
+                            Label("Step done", systemImage: "checkmark.circle").foregroundStyle(CadenzaTheme.good)
+                        }
+                    }
                         .foregroundStyle(CadenzaTheme.muted)
 
                     VStack(alignment: .leading, spacing: 12) {
@@ -64,9 +81,12 @@ struct LessonView: View {
                             .disabled(stepIndex == 0)
                         Button(safeIndex == lesson.steps.count - 1 ? "Done" : "Next step") {
                             if safeIndex < lesson.steps.count - 1 {
+                                model.progress.completeStep(step.id)
                                 stepIndex = safeIndex + 1
                                 model.speak(lesson.steps[stepIndex].spoken)
                             } else {
+                                model.progress.completeStep(step.id)
+                                model.progress.completeLesson(lesson.id)
                                 model.selection = .home
                             }
                         }
@@ -80,7 +100,11 @@ struct LessonView: View {
             }
 
             if lesson.instrument == .piano, !step.targetMIDI.isEmpty {
-                PianoKeyboardView(highlighted: step.targetMIDI) { midi in
+                PianoKeyboardView(
+                    highlighted: step.targetMIDI,
+                    fingers: settings.showFingerNumbers ? fingers : [:],
+                    leftHandKeys: Set(step.targets.filter { $0.hand == .left }.map(\.midi))
+                ) { midi in
                     model.tones.play(midis: [midi], instrument: .piano)
                 }
                 .padding(.horizontal, 32)
@@ -89,12 +113,12 @@ struct LessonView: View {
         }
         .background(CadenzaTheme.ink)
         .onAppear {
-            stepIndex = 0
+            stepIndex = firstOpenStep
             model.instrument = lesson.instrument
             model.speak(step.spoken)
         }
         .onChange(of: lesson.id) { _, _ in
-            stepIndex = 0
+            stepIndex = firstOpenStep
             model.instrument = lesson.instrument
             model.speak(step.spoken)
         }

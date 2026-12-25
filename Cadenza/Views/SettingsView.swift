@@ -4,6 +4,15 @@ struct SettingsView: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var settings: AppSettings
 
+    @State private var isConfirmingReset = false
+
+    private var midiStatus: String {
+        if let error = model.midi.lastError { return error }
+        guard model.midi.isConnected else { return "No MIDI keyboard found. Plug one in at any time." }
+        let names = model.midi.sourceNames.joined(separator: ", ")
+        return "Connected: \(names). Cadenza stops using the microphone for piano once you play a MIDI key."
+    }
+
     var body: some View {
         Form {
             Section("Piano and play mode") {
@@ -26,6 +35,28 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
+            Section("Beat") {
+                Toggle("Metronome", isOn: $settings.metronome)
+                Toggle("Count-in before playing", isOn: $settings.countIn)
+                Text("Both work in Normal and Guide modes. Slow mode waits for you, so it has no beat. Use headphones with the microphone, so it hears only your playing.")
+                    .foregroundStyle(.secondary)
+            }
+
+            Section("MIDI keyboard") {
+                Toggle("Use a MIDI keyboard", isOn: $settings.useMIDI)
+                    .onChange(of: settings.useMIDI) { _, isOn in
+                        if !isOn { model.stopUsingMIDI() }
+                    }
+                Toggle("Play a sound for each MIDI key", isOn: $settings.soundMIDIKeys)
+                Text(midiStatus)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section("On screen") {
+                Toggle("Sheet music while playing", isOn: $settings.showSheetMusic)
+                Toggle("Finger numbers", isOn: $settings.showFingerNumbers)
+            }
+
             Section("Listening") {
                 Toggle("Use the microphone", isOn: $settings.useMicrophone)
                 Toggle("Voice coaching", isOn: $settings.voiceCoaching)
@@ -46,6 +77,18 @@ struct SettingsView: View {
                 }
                 Text("Start the daemon from your ModelServing checkout with make start. Cadenza uses Kokoro speech to correct you, Whisper to hear short commands, and local chat when it is available. If the daemon is off, the Mac system voice still speaks.")
                     .foregroundStyle(.secondary)
+            }
+
+            Section("Progress") {
+                Button("Reset saved progress", role: .destructive) { isConfirmingReset = true }
+                    .confirmationDialog("Reset saved progress?", isPresented: $isConfirmingReset) {
+                        Button("Reset", role: .destructive) {
+                            model.progress.reset()
+                            model.progress.refreshDailyPlan(for: model.instrument)
+                        }
+                    } message: {
+                        Text("This removes finished lessons, best tempos and trouble spots.")
+                    }
             }
         }
         .formStyle(.grouped)
