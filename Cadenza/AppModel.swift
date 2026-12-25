@@ -33,6 +33,8 @@ final class AppModel: ObservableObject {
     @Published var noteReadingLessonID = NoteReadingLibrary.lessons[0].id
     /// True once a MIDI key has been played. The microphone is ignored from then on.
     @Published private(set) var isMIDIActive = false
+    /// MIDI keys only play piano pieces, so guitar pieces keep listening to the microphone.
+    private var readsMIDI: Bool { isMIDIActive && practice.piece?.instrument == .piano }
     /// Key presses for the note-reading lessons, which keep their own score.
     let midiKeyPresses = PassthroughSubject<Int, Never>()
 
@@ -137,7 +139,7 @@ final class AppModel: ObservableObject {
             practice.mode = settings.pianoPlayMode
         }
         practice.policy = settings.mistakePolicy
-        if settings.useMicrophone, !isMIDIActive {
+        if settings.useMicrophone, !readsMIDI {
             await microphone.start()
         }
         if practice.mode.keepsTime {
@@ -377,7 +379,7 @@ final class AppModel: ObservableObject {
             tempoScale: settings.tempoScale,
             onsetSamples: recent.samples,
             capturedAt: recent.endsAt,
-            usesMicrophone: !isMIDIActive
+            usesMicrophone: !readsMIDI
         )
         handlePracticeSpeech()
     }
