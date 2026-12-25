@@ -172,7 +172,10 @@ final class TimingAndHandsTests: XCTestCase {
         until lastBeat: Double,
         decay: Double = 1.8,
         letsRepeatsRing: Bool = false,
-        pollEvery interval: TimeInterval = 0.13
+        thudAtBeat: Double? = nil,
+        firstPoll: TimeInterval = 0.6,
+        pollEvery interval: TimeInterval = 0.13,
+        captureEvery block: TimeInterval = 0.1
     ) -> PracticeSession {
         let session = PracticeSession()
         let start = Date()
@@ -202,6 +205,13 @@ final class TimingAndHandsTests: XCTestCase {
                 audio[begin + sample] += Float(gain * min(1, Double(sample) / 200) * exp(-decay * t) * wave)
             }
         }
+        if let thudAtBeat {
+            let begin = Int((firstBeat + thudAtBeat * beat) * rate)
+            for sample in 0..<Int(0.1 * rate) {
+                let t = Double(sample) / rate
+                audio[begin + sample] += Float(0.4 * exp(-t * 30) * sin(2 * .pi * 100 * t))
+            }
+        }
         if clicks {
             for number in -leadIn...Int(lastBeat) {
                 let isDownbeat = BeatCursor.isDownbeat(number, beatsPerBar: piece.beatsPerBar)
@@ -217,9 +227,9 @@ final class TimingAndHandsTests: XCTestCase {
             }
         }
 
-        var time = 0.6
+        var time = firstPoll
         while time < firstBeat + beat * (lastBeat + 0.7), session.phase == .listening {
-            let captured = (time / 0.1).rounded(.down) * 0.1
+            let captured = (time / block).rounded(.down) * block
             let end = Int(captured * rate)
             session.tick(
                 samples: Array(audio[max(0, end - 4096)..<end]),
@@ -270,6 +280,17 @@ final class TimingAndHandsTests: XCTestCase {
         let plucked = playGuitar("guitar-romance", gain: 0.3, clicks: true, until: 4)
         XCTAssertEqual(plucked.hits, 5)
         XCTAssertEqual(plucked.timing.onTime, 5)
+    }
+
+    func testANoiseInTheCountInDoesNotStandInForAPluck() {
+        for start in stride(from: 0.6, to: 0.73, by: 0.01) {
+            let session = playGuitar(
+                "guitar-romance", gain: 0.3, clicks: true, until: 4, decay: 0.6, letsRepeatsRing: true,
+                thudAtBeat: -1.5, firstPoll: start, captureEvery: 0.01
+            )
+            XCTAssertEqual(session.hits, 3, "\(start)")
+            XCTAssertEqual(session.timing.onTime, 3, "\(start): \(session.timing)")
+        }
     }
 
     func testAttacksAreFoundUnderAMetronomeClick() {

@@ -493,6 +493,11 @@ final class PracticeSession: ObservableObject {
         }
         let endsAt = capturedAt ?? now
         noteOnsets(in: onsetSamples ?? samples, sampleRate: sampleRate, endsAt: endsAt)
+        if mode.keepsTime, clockStartedAt != nil {
+            // An attack from before this note could be played belongs to something else.
+            let earliest = event.beat - earlyLimit(for: index) / secondsPerBeat
+            freshOnsets.removeAll { runningBeats(at: $0) < earliest }
+        }
         // Half the samples must follow an attack before their pitch can be its pitch.
         let settling = Double(samples.count) / sampleRate / 2
         var struckAt = freshOnsets.last { endsAt.timeIntervalSince($0) >= settling }
@@ -601,7 +606,7 @@ final class PracticeSession: ObservableObject {
             stableWrongCount = 0
             if !matchedCurrent {
                 recordHit(index, timing: timingResult(for: index, struckAt: struckAt ?? (onset && !fromMicrophone ? now : nil)))
-                useOnsets(through: struckAt)
+                useOnsets(through: mode.keepsTime ? struckAt : newestOnsetAt)
             }
             if mode == .slow {
                 advance(success: true, now: now)
