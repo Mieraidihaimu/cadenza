@@ -398,9 +398,14 @@ final class PracticeSession: ObservableObject {
             let target = nearestEvent(to: beat, containing: [])
             // Striking a note of this chord twice is not a wrong note.
             if let target, Set(notes).isSubset(of: Set(playerEvents[target].notes)) { return }
-            let blamed = target ?? index
-            // A stray key during a rest says nothing about the note that comes after it.
-            let isInWindow = (beat - playerEvents[blamed].beat) * secondsPerBeat >= -earlyLimit(for: blamed)
+            var blamed = target ?? index
+            var isInWindow = (beat - playerEvents[blamed].beat) * secondsPerBeat >= -earlyLimit(for: blamed)
+            if !isInWindow, let current = currentEvent, !current.isRest, !matchedCurrent, beat >= current.beat {
+                // Late in a long note the next one is closer, but this one is still being played.
+                blamed = index
+                isInWindow = true
+            }
+            // Otherwise a stray key, for example during a rest, says nothing about the note that comes after it.
             handleMistake(heard: heardNotes, eventIndex: blamed, missed: false, now: now, advancesWhenContinuing: false, blamesEvent: isInWindow)
             return
         }

@@ -385,6 +385,26 @@ final class TimingAndHandsTests: XCTestCase {
         XCTAssertEqual(blamed, [1])
     }
 
+    func testAWrongKeyLateInALongNoteCountsAgainstThatNote() {
+        let session = PracticeSession()
+        var judged: [Int: Bool] = [:]
+        session.onEventJudged = { judged[$0] = $1 }
+        let piece = Piece(
+            id: "long-test", title: "", composer: "", instrument: .piano, tempoBPM: 60, difficulty: "", summary: "",
+            events: [
+                ScoreEvent(id: 0, beat: 0, durationBeats: 4, parts: [ScoreNote(midi: 60, durationBeats: 4)], guitar: [], label: "C4", hint: ""),
+                ScoreEvent(id: 1, beat: 4, durationBeats: 1, parts: [ScoreNote(midi: 62, durationBeats: 1)], guitar: [], label: "D4", hint: "")
+            ]
+        )
+        session.load(piece, mode: .guide, policy: .continuePlaying)
+        session.start(tempoScale: 1)
+        session.midiNoteOn(61, at: session.date(ofBeat: 3)!, tempoScale: 1)
+        session.midiNoteOff(61, at: session.date(ofBeat: 3.1)!)
+        session.midiNoteOn(60, at: session.date(ofBeat: 3.2)!, tempoScale: 1)
+        session.midiNoteOn(62, at: session.date(ofBeat: 4)!, tempoScale: 1)
+        XCTAssertEqual(judged, [0: false, 1: true])
+    }
+
     func testTheFinalNoteStillReportsItsHoldAfterTheRunEnds() {
         let session = PracticeSession()
         session.load(Library.piece(id: "piano-five-finger")!, mode: .slow, policy: .continuePlaying)
