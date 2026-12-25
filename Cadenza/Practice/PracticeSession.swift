@@ -396,8 +396,9 @@ final class PracticeSession: ObservableObject {
         guard let match = nearestEvent(to: beat, containing: notes) else {
             if beat < leadInEnd - earlyLimit(for: index) / secondsPerBeat { return }
             let target = nearestEvent(to: beat, containing: [])
-            // Striking a note of this chord twice is not a wrong note.
-            if let target, Set(notes).isSubset(of: Set(playerEvents[target].notes)) { return }
+            // Striking a note of a chord twice is not a wrong note, even late in it when the next chord is closer.
+            let isRepeat = [index, target ?? index].contains { Set(notes).isSubset(of: Set(playerEvents[$0].notes)) }
+            if isRepeat { return }
             var blamed = target ?? index
             var isInWindow = (beat - playerEvents[blamed].beat) * secondsPerBeat >= -earlyLimit(for: blamed)
             if !isInWindow, let current = currentEvent, !current.isRest, !matchedCurrent, beat >= current.beat {

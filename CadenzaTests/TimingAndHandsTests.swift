@@ -405,6 +405,28 @@ final class TimingAndHandsTests: XCTestCase {
         XCTAssertEqual(judged, [0: false, 1: true])
     }
 
+    func testRepeatingAKeyLateInAChordIsNotAMistake() {
+        let session = PracticeSession()
+        var judged: [Int: Bool] = [:]
+        session.onEventJudged = { judged[$0] = $1 }
+        let piece = Piece(
+            id: "repeat-test", title: "", composer: "", instrument: .piano, tempoBPM: 60, difficulty: "", summary: "",
+            events: [
+                ScoreEvent(id: 0, beat: 0, durationBeats: 4, parts: [60, 64].map { ScoreNote(midi: $0, durationBeats: 4) }, guitar: [], label: "C4 E4", hint: ""),
+                ScoreEvent(id: 1, beat: 4, durationBeats: 1, parts: [ScoreNote(midi: 62, durationBeats: 1)], guitar: [], label: "D4", hint: "")
+            ]
+        )
+        session.load(piece, mode: .guide, policy: .continuePlaying)
+        session.start(tempoScale: 1)
+        // Before and after the next note's window opens at beat 3.5, and after the chord is complete.
+        for (key, beat) in [(60, 2.5), (60, 3.0), (60, 3.6), (64, 3.7), (60, 3.8), (62, 4.0)] {
+            session.midiNoteOn(key, at: session.date(ofBeat: beat)!, tempoScale: 1)
+            session.midiNoteOff(key, at: session.date(ofBeat: beat + 0.05)!)
+        }
+        XCTAssertEqual(session.mistakes, 0)
+        XCTAssertEqual(judged, [0: true, 1: true])
+    }
+
     func testTheFinalNoteStillReportsItsHoldAfterTheRunEnds() {
         let session = PracticeSession()
         session.load(Library.piece(id: "piano-five-finger")!, mode: .slow, policy: .continuePlaying)
