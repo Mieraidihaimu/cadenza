@@ -116,4 +116,11 @@ final class SheetMusicTests: XCTestCase {
             }
         }
     }
+
+    @MainActor
+    func testVoiceOverDescribesQuizStaffWithoutTheAnswer() {
+        let dotted = StaffView(notes: [StaffNote(id: "a", midi: 67, clef: .treble, durationBeats: 1.5)], hidesAnswer: true)
+        XCTAssertEqual(dotted.drawnDescription, "Staff showing filled note with a stem and a dot, on line 2, Treble clef")
+        XCTAssertEqual(StaffView(notes: [], keyFifths: -2, hidesAnswer: true).drawnDescription, "Staff showing 2 flats after the clef")
+    }
 }

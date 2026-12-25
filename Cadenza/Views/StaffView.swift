@@ -7,6 +7,8 @@ struct StaffView: View {
     var grandStaff: Bool = false
     var keyFifths: Int = 0
     var beatsPerBar: Int? = nil
+    /// VoiceOver describes what is drawn instead of naming it, so it does not answer a question.
+    var hidesAnswer: Bool = false
 
     private let lineSpacing: CGFloat = 12
     private let noteSpacing: CGFloat = 36
@@ -34,10 +36,34 @@ struct StaffView: View {
     }
 
     private var accessibilityText: String {
+        if hidesAnswer { return drawnDescription }
         let key = keyFifths == 0 ? "" : ", key signature of \(KeySignature.majorKeyName(fifths: keyFifths))"
         if notes.isEmpty { return "Empty music staff\(key)" }
         let names = notes.map { "\($0.spokenName) \(NoteValue(beats: $0.durationBeats).name)" }.joined(separator: ", ")
         return "Staff showing \(names)\(key)"
+    }
+
+    var drawnDescription: String {
+        var parts = notes.map { note in
+            let value = NoteValue(beats: note.durationBeats)
+            var look = value.isFilled ? "filled note" : "open note"
+            look += value.hasStem ? " with a stem" : " without a stem"
+            if value.flags > 0 { look += " and \(value.flags == 1 ? "a flag" : "two flags")" }
+            if value.isDotted { look += " and a dot" }
+            if note.written.alteration != 0 { look += ", \(note.written.alteration > 0 ? "sharp" : "flat") sign in front" }
+            let step = note.written.staffStep(clef: note.clef)
+            let place = switch step {
+            case 0...8: step.isMultiple(of: 2) ? "on line \(step / 2 + 1)" : "in space \((step + 1) / 2)"
+            case ..<0: "\(-step) steps below the bottom line"
+            default: "\(step - 8) steps above the top line"
+            }
+            return "\(look), \(place), \(note.clef.title) clef"
+        }
+        if keyFifths != 0 {
+            let count = abs(keyFifths)
+            parts.append("\(count) \(keyFifths > 0 ? "sharp" : "flat")\(count == 1 ? "" : "s") after the clef")
+        }
+        return "Staff showing " + (parts.isEmpty ? "no notes and no sharps or flats" : parts.joined(separator: ", "))
     }
 
     private func drawStaff(_ painter: StaffPainter, size: CGSize, clef: Clef, originY: CGFloat) {

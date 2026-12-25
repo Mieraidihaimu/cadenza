@@ -147,9 +147,9 @@ struct NoteReadingView: View {
     @ViewBuilder
     private var staff: some View {
         if step.kind == .practice, let current = session.current {
-            StaffView(notes: [current], highlightID: current.id, showNames: session.lastCorrect)
+            StaffView(notes: [current], highlightID: current.id, showNames: session.lastCorrect, hidesAnswer: !session.lastCorrect)
         } else if step.kind == .quiz, let question = quiz.question {
-            StaffView(notes: question.notes, showNames: quiz.isAnswered, keyFifths: question.keyFifths)
+            StaffView(notes: question.notes, showNames: quiz.isAnswered, keyFifths: question.keyFifths, hidesAnswer: !quiz.isAnswered)
         } else {
             StaffView(
                 notes: step.notes,
