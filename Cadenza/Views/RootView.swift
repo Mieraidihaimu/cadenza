@@ -1,0 +1,79 @@
+import SwiftUI
+
+struct RootView: View {
+    @EnvironmentObject private var model: AppModel
+
+    var body: some View {
+        NavigationSplitView {
+            List(selection: $model.selection) {
+                Section("Studio") {
+                    Label("Home", systemImage: "house").tag(SidebarItem.home)
+                    Label("Guitar tuner", systemImage: "tuningfork").tag(SidebarItem.tuner)
+                    Label("Settings", systemImage: "gearshape").tag(SidebarItem.settings)
+                }
+                Section("Guitar lessons") {
+                    ForEach(Library.lessons(for: .guitar)) { lesson in
+                        Label(lesson.title, systemImage: "guitars").tag(SidebarItem.lesson(lesson.id))
+                    }
+                }
+                Section("Piano lessons") {
+                    ForEach(Library.lessons(for: .piano)) { lesson in
+                        Label(lesson.title, systemImage: "pianokeys").tag(SidebarItem.lesson(lesson.id))
+                    }
+                }
+                Section("Classical guitar") {
+                    ForEach(Library.pieces(for: .guitar)) { piece in
+                        Text(piece.title).tag(SidebarItem.piece(piece.id))
+                    }
+                }
+                Section("Classical piano") {
+                    ForEach(Library.pieces(for: .piano)) { piece in
+                        Text(piece.title).tag(SidebarItem.piece(piece.id))
+                    }
+                }
+            }
+            .navigationSplitViewColumnWidth(min: 230, ideal: 260)
+            .listStyle(.sidebar)
+        } detail: {
+            detail
+                .background(CadenzaTheme.ink)
+        }
+        .onChange(of: model.selection) { _, newValue in
+            switch newValue {
+            case .tuner:
+                model.practice.stop()
+                Task { await model.microphone.start() }
+            case .piece(let id):
+                if let piece = Library.piece(id: id) {
+                    model.openPiece(piece, speakIntro: model.practice.piece?.id != id)
+                }
+            case .lesson(let id):
+                if let lesson = Library.lessons.first(where: { $0.id == id }) {
+                    model.instrument = lesson.instrument
+                }
+            default:
+                break
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var detail: some View {
+        switch model.selection {
+        case .home:
+            HomeView()
+        case .tuner:
+            TunerView()
+        case .settings:
+            SettingsView()
+        case .lesson(let id):
+            if let lesson = Library.lessons.first(where: { $0.id == id }) {
+                LessonView(lesson: lesson)
+            } else {
+                HomeView()
+            }
+        case .piece:
+            PracticeView()
+        }
+    }
+}

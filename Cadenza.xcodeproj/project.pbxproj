@@ -1,0 +1,527 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		11C648AA0041FC14E1BE51E4 /* PitchDetectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D96F09BD59A0C8DDFAFFEDF /* PitchDetectorTests.swift */; };
+		16289F13EDC7400E8363C949 /* TonePlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46B87506045E0946744BA257 /* TonePlayer.swift */; };
+		23CD61A5903C25D079EF12F4 /* MusicTheory.swift in Sources */ = {isa = PBXBuildFile; fileRef = D11B1566645CAF52325B940F /* MusicTheory.swift */; };
+		4FD747B9A728A72FF32B5D91 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8B595B60F5289CFA59562E3 /* SettingsView.swift */; };
+		556DDD2CAE8C590D7D3DD46D /* FretboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7895F704B383E40051849B7E /* FretboardView.swift */; };
+		5D72F16D53B872595D4DEFBB /* LessonView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21FAF1072296B4D303F73B2F /* LessonView.swift */; };
+		7264FAF307DAD6B520A0DD98 /* PianoKeyboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCBF798A8E47244AE3A0F85F /* PianoKeyboardView.swift */; };
+		78B5299BB1431DCD8C201587 /* CadenzaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 602E2FD6EF6C08938CEAD6E7 /* CadenzaApp.swift */; };
+		7A3CB81EE30E5A10878DDB05 /* TunerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 028146C50C5479E0566516FA /* TunerView.swift */; };
+		7F28135EB4789B96AF80430C /* PracticeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7C77D3D830FB723957C1D46 /* PracticeView.swift */; };
+		84800C8F1DE24A8C66BC7699 /* PitchDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7799572D083405E123ACDDE /* PitchDetector.swift */; };
+		86887017EA06B0A607EDB962 /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = D69C4E6ACFFA646DB0A82B01 /* Library.swift */; };
+		8C372F4A65A0CB8086CBC2A0 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 517790333D5C3C1F7E2C3968 /* AppModel.swift */; };
+		A6D28151FCAC8F6F341BA2BE /* MicrophoneListener.swift in Sources */ = {isa = PBXBuildFile; fileRef = 192AB53B9B0668E4C50AB9B6 /* MicrophoneListener.swift */; };
+		A8A6A4D978048535706C91D7 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EF561EC6E5AF3F568DD26AE /* HomeView.swift */; };
+		AC3B3F28B63B6F02FAB01A5F /* SampleStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C4577EC21295F7D36BD46EE /* SampleStore.swift */; };
+		AE9FA950363D714FE470502F /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3B2D186DD7E81E28317D1A5 /* Theme.swift */; };
+		C80EFA232D74338E36DE4FE9 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BCA7E9F69BD210AF003804B /* RootView.swift */; };
+		C8AFD0A7F373D80CB7E4BA18 /* VoiceCoach.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1333C6641C7DD0C6F9DAE8B /* VoiceCoach.swift */; };
+		CA3E9F5B915DE759EE4658B6 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C21E22502068DED408A17D2 /* AppSettings.swift */; };
+		CD99E123AAD86A197D2E46FA /* PracticeSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C626D936AE14BBFF8A30383 /* PracticeSessionTests.swift */; };
+		DA515A0FEC44CC57938932BE /* PracticeSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02AE560152BC914FDD6405D6 /* PracticeSession.swift */; };
+		ED56ADB761485BBA0C2F10BB /* TunerSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16EEDBEBB9F92E122BBBB25A /* TunerSession.swift */; };
+		F0C3AD13A613B32337FB45EB /* Score.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04CCD0CDB2EA6C3F4947C26B /* Score.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		530AF5D7CDD499B0635FE0D0 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D1AE8EC53EC28557F8771111 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E105858D0D4F4616F76B78CC;
+			remoteInfo = Cadenza;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		028146C50C5479E0566516FA /* TunerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunerView.swift; sourceTree = "<group>"; };
+		02AE560152BC914FDD6405D6 /* PracticeSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeSession.swift; sourceTree = "<group>"; };
+		04CCD0CDB2EA6C3F4947C26B /* Score.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Score.swift; sourceTree = "<group>"; };
+		16EEDBEBB9F92E122BBBB25A /* TunerSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunerSession.swift; sourceTree = "<group>"; };
+		192AB53B9B0668E4C50AB9B6 /* MicrophoneListener.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicrophoneListener.swift; sourceTree = "<group>"; };
+		1BCA7E9F69BD210AF003804B /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		21FAF1072296B4D303F73B2F /* LessonView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonView.swift; sourceTree = "<group>"; };
+		2C21E22502068DED408A17D2 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
+		3C626D936AE14BBFF8A30383 /* PracticeSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeSessionTests.swift; sourceTree = "<group>"; };
+		3EF561EC6E5AF3F568DD26AE /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		46B87506045E0946744BA257 /* TonePlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonePlayer.swift; sourceTree = "<group>"; };
+		517790333D5C3C1F7E2C3968 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		5D96F09BD59A0C8DDFAFFEDF /* PitchDetectorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PitchDetectorTests.swift; sourceTree = "<group>"; };
+		602E2FD6EF6C08938CEAD6E7 /* CadenzaApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CadenzaApp.swift; sourceTree = "<group>"; };
+		7895F704B383E40051849B7E /* FretboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FretboardView.swift; sourceTree = "<group>"; };
+		80A93A766EECE9AFCF6D7A63 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		8168A03A0CF35D31CB65A83D /* Cadenza.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Cadenza.entitlements; sourceTree = "<group>"; };
+		9C4577EC21295F7D36BD46EE /* SampleStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleStore.swift; sourceTree = "<group>"; };
+		9F48386185F7E37392C33B0A /* CadenzaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CadenzaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B1333C6641C7DD0C6F9DAE8B /* VoiceCoach.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceCoach.swift; sourceTree = "<group>"; };
+		D11B1566645CAF52325B940F /* MusicTheory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicTheory.swift; sourceTree = "<group>"; };
+		D69C4E6ACFFA646DB0A82B01 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
+		D7799572D083405E123ACDDE /* PitchDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PitchDetector.swift; sourceTree = "<group>"; };
+		D8B595B60F5289CFA59562E3 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		DCBF798A8E47244AE3A0F85F /* PianoKeyboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PianoKeyboardView.swift; sourceTree = "<group>"; };
+		DDFBE399676A3E84FCF154B9 /* Cadenza.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Cadenza.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E3B2D186DD7E81E28317D1A5 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		F7C77D3D830FB723957C1D46 /* PracticeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		1F91762E539DFA3C86737A51 /* Audio */ = {
+			isa = PBXGroup;
+			children = (
+				192AB53B9B0668E4C50AB9B6 /* MicrophoneListener.swift */,
+				D7799572D083405E123ACDDE /* PitchDetector.swift */,
+				9C4577EC21295F7D36BD46EE /* SampleStore.swift */,
+				46B87506045E0946744BA257 /* TonePlayer.swift */,
+			);
+			path = Audio;
+			sourceTree = "<group>";
+		};
+		4294F18A6F32FD33C03D2F11 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				7895F704B383E40051849B7E /* FretboardView.swift */,
+				3EF561EC6E5AF3F568DD26AE /* HomeView.swift */,
+				21FAF1072296B4D303F73B2F /* LessonView.swift */,
+				DCBF798A8E47244AE3A0F85F /* PianoKeyboardView.swift */,
+				F7C77D3D830FB723957C1D46 /* PracticeView.swift */,
+				1BCA7E9F69BD210AF003804B /* RootView.swift */,
+				D8B595B60F5289CFA59562E3 /* SettingsView.swift */,
+				E3B2D186DD7E81E28317D1A5 /* Theme.swift */,
+				028146C50C5479E0566516FA /* TunerView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		47BD6E1E8D941720FAF815FC /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				DDFBE399676A3E84FCF154B9 /* Cadenza.app */,
+				9F48386185F7E37392C33B0A /* CadenzaTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		60A16135BBCB94EC8E42DB8E /* Content */ = {
+			isa = PBXGroup;
+			children = (
+				D69C4E6ACFFA646DB0A82B01 /* Library.swift */,
+			);
+			path = Content;
+			sourceTree = "<group>";
+		};
+		6CC5079B706643F82BA37E7B /* Cadenza */ = {
+			isa = PBXGroup;
+			children = (
+				517790333D5C3C1F7E2C3968 /* AppModel.swift */,
+				8168A03A0CF35D31CB65A83D /* Cadenza.entitlements */,
+				602E2FD6EF6C08938CEAD6E7 /* CadenzaApp.swift */,
+				80A93A766EECE9AFCF6D7A63 /* Info.plist */,
+				1F91762E539DFA3C86737A51 /* Audio */,
+				60A16135BBCB94EC8E42DB8E /* Content */,
+				7BDE00764314B22A084F76FB /* Models */,
+				9BEAF3B96CB97845FAA8DB38 /* Practice */,
+				4294F18A6F32FD33C03D2F11 /* Views */,
+				84FE8E99EF6A7DF73329A0DF /* Voice */,
+			);
+			path = Cadenza;
+			sourceTree = "<group>";
+		};
+		7BDE00764314B22A084F76FB /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				2C21E22502068DED408A17D2 /* AppSettings.swift */,
+				D11B1566645CAF52325B940F /* MusicTheory.swift */,
+				04CCD0CDB2EA6C3F4947C26B /* Score.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		7EF43FD7C047D735F2ACB731 /* CadenzaTests */ = {
+			isa = PBXGroup;
+			children = (
+				5D96F09BD59A0C8DDFAFFEDF /* PitchDetectorTests.swift */,
+				3C626D936AE14BBFF8A30383 /* PracticeSessionTests.swift */,
+			);
+			path = CadenzaTests;
+			sourceTree = "<group>";
+		};
+		84FE8E99EF6A7DF73329A0DF /* Voice */ = {
+			isa = PBXGroup;
+			children = (
+				B1333C6641C7DD0C6F9DAE8B /* VoiceCoach.swift */,
+			);
+			path = Voice;
+			sourceTree = "<group>";
+		};
+		8BFD63799BE334DED7E543EF = {
+			isa = PBXGroup;
+			children = (
+				6CC5079B706643F82BA37E7B /* Cadenza */,
+				7EF43FD7C047D735F2ACB731 /* CadenzaTests */,
+				47BD6E1E8D941720FAF815FC /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		9BEAF3B96CB97845FAA8DB38 /* Practice */ = {
+			isa = PBXGroup;
+			children = (
+				02AE560152BC914FDD6405D6 /* PracticeSession.swift */,
+				16EEDBEBB9F92E122BBBB25A /* TunerSession.swift */,
+			);
+			path = Practice;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A0A055552C269F135507E11B /* CadenzaTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 27A7295BFABAF56CA504C014 /* Build configuration list for PBXNativeTarget "CadenzaTests" */;
+			buildPhases = (
+				7C8FFF578A5FC908B304F09C /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				BC8FADC4A59BD94CFDDFB505 /* PBXTargetDependency */,
+			);
+			name = CadenzaTests;
+			packageProductDependencies = (
+			);
+			productName = CadenzaTests;
+			productReference = 9F48386185F7E37392C33B0A /* CadenzaTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		E105858D0D4F4616F76B78CC /* Cadenza */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F6790ED2D913E5D732C38092 /* Build configuration list for PBXNativeTarget "Cadenza" */;
+			buildPhases = (
+				06AC62204230D79917D49F6B /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Cadenza;
+			packageProductDependencies = (
+			);
+			productName = Cadenza;
+			productReference = DDFBE399676A3E84FCF154B9 /* Cadenza.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		D1AE8EC53EC28557F8771111 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = 4657FC78F268FEA51E353563 /* Build configuration list for PBXProject "Cadenza" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 8BFD63799BE334DED7E543EF;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 47BD6E1E8D941720FAF815FC /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E105858D0D4F4616F76B78CC /* Cadenza */,
+				A0A055552C269F135507E11B /* CadenzaTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		06AC62204230D79917D49F6B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8C372F4A65A0CB8086CBC2A0 /* AppModel.swift in Sources */,
+				CA3E9F5B915DE759EE4658B6 /* AppSettings.swift in Sources */,
+				78B5299BB1431DCD8C201587 /* CadenzaApp.swift in Sources */,
+				556DDD2CAE8C590D7D3DD46D /* FretboardView.swift in Sources */,
+				A8A6A4D978048535706C91D7 /* HomeView.swift in Sources */,
+				5D72F16D53B872595D4DEFBB /* LessonView.swift in Sources */,
+				86887017EA06B0A607EDB962 /* Library.swift in Sources */,
+				A6D28151FCAC8F6F341BA2BE /* MicrophoneListener.swift in Sources */,
+				23CD61A5903C25D079EF12F4 /* MusicTheory.swift in Sources */,
+				7264FAF307DAD6B520A0DD98 /* PianoKeyboardView.swift in Sources */,
+				84800C8F1DE24A8C66BC7699 /* PitchDetector.swift in Sources */,
+				DA515A0FEC44CC57938932BE /* PracticeSession.swift in Sources */,
+				7F28135EB4789B96AF80430C /* PracticeView.swift in Sources */,
+				C80EFA232D74338E36DE4FE9 /* RootView.swift in Sources */,
+				AC3B3F28B63B6F02FAB01A5F /* SampleStore.swift in Sources */,
+				F0C3AD13A613B32337FB45EB /* Score.swift in Sources */,
+				4FD747B9A728A72FF32B5D91 /* SettingsView.swift in Sources */,
+				AE9FA950363D714FE470502F /* Theme.swift in Sources */,
+				16289F13EDC7400E8363C949 /* TonePlayer.swift in Sources */,
+				ED56ADB761485BBA0C2F10BB /* TunerSession.swift in Sources */,
+				7A3CB81EE30E5A10878DDB05 /* TunerView.swift in Sources */,
+				C8AFD0A7F373D80CB7E4BA18 /* VoiceCoach.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7C8FFF578A5FC908B304F09C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				11C648AA0041FC14E1BE51E4 /* PitchDetectorTests.swift in Sources */,
+				CD99E123AAD86A197D2E46FA /* PracticeSessionTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		BC8FADC4A59BD94CFDDFB505 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E105858D0D4F4616F76B78CC /* Cadenza */;
+			targetProxy = 530AF5D7CDD499B0635FE0D0 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		08A77F77DA82968D0106872D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.cadenza.CadenzaTests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Cadenza.app/Contents/MacOS/Cadenza";
+			};
+			name = Debug;
+		};
+		4F7E4FA4242BEAD5026ABB89 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.cadenza.CadenzaTests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Cadenza.app/Contents/MacOS/Cadenza";
+			};
+			name = Release;
+		};
+		64ED35CA32E459B9E54E3D84 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_ENTITLEMENTS = Cadenza/Cadenza.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Cadenza/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.cadenza.Cadenza;
+				PRODUCT_NAME = Cadenza;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		6BCDE8368B2F79D16927E890 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_ENTITLEMENTS = Cadenza/Cadenza.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Cadenza/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.cadenza.Cadenza;
+				PRODUCT_NAME = Cadenza;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		A1E13D07AC9970248FBC4F54 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGNING_ALLOWED = YES;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "-";
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		A4D6FA68988E79D8F0EAFCE7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGNING_ALLOWED = YES;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "-";
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		27A7295BFABAF56CA504C014 /* Build configuration list for PBXNativeTarget "CadenzaTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				08A77F77DA82968D0106872D /* Debug */,
+				4F7E4FA4242BEAD5026ABB89 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		4657FC78F268FEA51E353563 /* Build configuration list for PBXProject "Cadenza" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1E13D07AC9970248FBC4F54 /* Debug */,
+				A4D6FA68988E79D8F0EAFCE7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F6790ED2D913E5D732C38092 /* Build configuration list for PBXNativeTarget "Cadenza" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				64ED35CA32E459B9E54E3D84 /* Debug */,
+				6BCDE8368B2F79D16927E890 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = D1AE8EC53EC28557F8771111 /* Project object */;
+}

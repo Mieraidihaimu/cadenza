@@ -1,3 +1,72 @@
-# New repo
+# Cadenza
 
-This repo was created by a Cursor cloud agent.
+A native Mac app for step-by-step guitar and piano. Tune a guitar, work through beginner lessons, and practise classical pieces while Cadenza listens.
+
+## What it does
+
+- **Guitar tuner.** Standard E A D G B E, with cents, sharp/flat guidance, and a target pitch you can hear.
+- **Step-by-step lessons.** Guitar starts with holding the instrument, naming strings, and tuning. Piano starts with middle C, a five-finger pattern, and first chords.
+- **Classical pieces.** Public-domain teaching arrangements, including Romance, Greensleeves, Lágrima, Bach's Bourrée, Ode to Joy, Minuet in G, Für Elise, Prelude in C, Canon in D, and Gymnopédie No. 1.
+- **Slow mode.** Cadenza waits for each note or chord before moving on.
+- **Normal / listen mode.** The music keeps time. Cadenza listens and flags a wrong note or chord.
+- **Mistake handling.** Continue, or stop and restart from the previous chord. This is a setting, and the practice screen also offers both actions after a mistake.
+- **Voice coaching.** Spoken instructions and corrections. Cadenza talks to a local [ModelServing](https://github.com/Mieraidihaimu/ModelServing) daemon for Kokoro speech, Whisper commands, and short teaching replies. If the daemon is off, it uses the Mac system voice.
+
+You can play a real instrument into the microphone, or click the on-screen piano and fretboard.
+
+## Requirements
+
+- Apple Silicon Mac
+- macOS 15 or later
+- Xcode 16 or later
+- [XcodeGen](https://github.com/yonaskolb/XcodeGen) only if you change `project.yml`
+
+Optional, for the richer voice:
+
+```sh
+cd ~/Documents/Projects/ModelServing
+make build
+make start
+curl -s http://127.0.0.1:11435/health
+```
+
+## Build and run
+
+```sh
+make run
+```
+
+Or:
+
+```sh
+xcodegen generate
+xcodebuild -project Cadenza.xcodeproj -scheme Cadenza -destination 'platform=macOS' -derivedDataPath build build
+open build/Build/Products/Debug/Cadenza.app
+```
+
+Allow microphone access when macOS asks. Cadenza needs it to tune a guitar and to check notes while you play.
+
+## Tests
+
+```sh
+make test
+```
+
+The tests cover pitch detection, chord matching, slow-mode following, listen-mode mistakes, and restarting from the previous chord.
+
+## Voice commands
+
+In a practice session, choose **Voice command** and say one of:
+
+- continue
+- restart
+- slower
+- stop
+
+## Project layout
+
+- `Cadenza/Audio` — microphone capture, YIN pitch detection, chord matching, and tone playback
+- `Cadenza/Practice` — tuner and follow/listen practice engine
+- `Cadenza/Voice` — ModelServing client with a system-voice fallback
+- `Cadenza/Content` — lessons and classical teaching arrangements
+- `Cadenza/Views` — SwiftUI Mac interface

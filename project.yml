@@ -1,0 +1,46 @@
+name: Cadenza
+options:
+  bundleIdPrefix: app.cadenza
+  deploymentTarget:
+    macOS: "15.0"
+  createIntermediateGroups: true
+  xcodeVersion: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "15.0"
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGNING_REQUIRED: "NO"
+    CODE_SIGNING_ALLOWED: "YES"
+targets:
+  Cadenza:
+    type: application
+    platform: macOS
+    sources:
+      - path: Cadenza
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.cadenza.Cadenza
+        PRODUCT_NAME: Cadenza
+        INFOPLIST_FILE: Cadenza/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Cadenza/Cadenza.entitlements
+        GENERATE_INFOPLIST_FILE: false
+        COMBINE_HIDPI_IMAGES: true
+        ENABLE_HARDENED_RUNTIME: false
+        LD_RUNPATH_SEARCH_PATHS: "@executable_path/../Frameworks"
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+    entitlements:
+      path: Cadenza/Cadenza.entitlements
+  CadenzaTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: CadenzaTests
+    dependencies:
+      - target: Cadenza
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.cadenza.CadenzaTests
+        GENERATE_INFOPLIST_FILE: true
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Cadenza.app/Contents/MacOS/Cadenza"
+        BUNDLE_LOADER: "$(TEST_HOST)"
