@@ -5,8 +5,9 @@ A native Mac app for step-by-step guitar and piano. Tune a guitar, work through 
 ## What it does
 
 - **Guitar tuner.** Standard E A D G B E, with cents, sharp/flat guidance, and a target pitch you can hear.
-- **Step-by-step lessons.** Guitar starts with holding the instrument, naming strings, and tuning. Piano starts with middle C, a five-finger pattern, and first chords.
-- **Classical pieces.** Public-domain teaching arrangements, including Romance, Greensleeves, Lágrima, Bach's Bourrée, Ode to Joy, Minuet in G, Für Elise, Prelude in C, Canon in D, and Gymnopédie No. 1.
+- **Step-by-step lessons.** Guitar starts with holding the instrument, naming strings, and tuning. Piano starts with middle C, a five-finger pattern, first chords, and both hands together.
+- **Full piano keyboard.** Practice and lessons show all 88 keys, from A0 to C8.
+- **Classical pieces.** Public-domain teaching arrangements, including Romance, Greensleeves, Lágrima, Bach's Bourrée, Ode to Joy, Minuet in G, Für Elise, Prelude in C, Canon in D, and Gymnopédie No. 1. The piano pieces use both hands and longer note sequences.
 - **Slow mode.** Cadenza waits for each note or chord before moving on.
 - **Normal / listen mode.** The music keeps time. Cadenza listens and flags a wrong note or chord.
 - **Mistake handling.** Continue, or stop and restart from the previous chord. This is a setting, and the practice screen also offers both actions after a mistake.

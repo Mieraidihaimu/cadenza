@@ -5,15 +5,22 @@ struct PracticeView: View {
     @EnvironmentObject private var settings: AppSettings
 
     var body: some View {
-        ScrollView {
-            Group {
-                if let piece = model.practice.piece {
-                    content(piece)
-                } else {
-                    Text("Choose a piece from the sidebar.")
-                        .foregroundStyle(CadenzaTheme.muted)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        Group {
+            if let piece = model.practice.piece {
+                VStack(spacing: 0) {
+                    ScrollView {
+                        content(piece)
+                    }
+                    instrumentSurface(piece)
+                        .padding(.horizontal, 20)
+                        .padding(.top, 8)
+                        .padding(.bottom, 14)
+                        .background(CadenzaTheme.ink)
                 }
+            } else {
+                Text("Choose a piece from the sidebar.")
+                    .foregroundStyle(CadenzaTheme.muted)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(CadenzaTheme.ink)
@@ -68,32 +75,32 @@ struct PracticeView: View {
             controls
 
             ScoreStrip(piece: piece, index: model.practice.index)
-
-            if piece.instrument == .piano {
-                PianoKeyboardView(
-                    highlighted: model.practice.currentEvent?.notes ?? [],
-                    heard: model.practice.heardNotes,
-                    startMIDI: 36,
-                    keyCount: 43
-                ) { midi in
-                    if let event = model.practice.currentEvent, event.isChord {
-                        model.playOnscreen(event.notes.contains(midi) ? event.notes : [midi])
-                    } else {
-                        model.playOnscreen([midi])
-                    }
-                }
-            } else {
-                FretboardView(
-                    highlighted: model.practice.currentEvent?.guitar ?? [],
-                    heardMIDI: model.practice.heardNotes.first
-                ) { position in
-                    model.playOnscreen([position.midi])
-                }
-            }
-
         }
         .padding(20)
-        .padding(.bottom, 8)
+        .padding(.bottom, 4)
+    }
+
+    @ViewBuilder
+    private func instrumentSurface(_ piece: Piece) -> some View {
+        if piece.instrument == .piano {
+            PianoKeyboardView(
+                highlighted: model.practice.currentEvent?.notes ?? [],
+                heard: model.practice.heardNotes
+            ) { midi in
+                if let event = model.practice.currentEvent, event.isChord {
+                    model.playOnscreen(event.notes.contains(midi) ? event.notes : [midi])
+                } else {
+                    model.playOnscreen([midi])
+                }
+            }
+        } else {
+            FretboardView(
+                highlighted: model.practice.currentEvent?.guitar ?? [],
+                heardMIDI: model.practice.heardNotes.first
+            ) { position in
+                model.playOnscreen([position.midi])
+            }
+        }
     }
 
     private var targetCard: some View {

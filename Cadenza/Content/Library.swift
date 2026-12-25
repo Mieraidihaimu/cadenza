@@ -119,18 +119,87 @@ enum Library {
             ])
         ),
         Piece(
+            id: "piano-both-hands-fifths",
+            title: "Both hands, five-finger pattern",
+            composer: "Cadenza exercise",
+            instrument: .piano,
+            tempoBPM: 66,
+            difficulty: "Beginner",
+            summary: "Left hand on C3 and right hand on middle C, playing the same five-finger pattern together.",
+            events: ScoreBuilder.chords([
+                ("C", [48, 60], 1), ("D", [50, 62], 1), ("E", [52, 64], 1), ("F", [53, 65], 1), ("G", [55, 67], 1),
+                ("F", [53, 65], 1), ("E", [52, 64], 1), ("D", [50, 62], 1), ("C", [48, 60], 1),
+                ("C", [48, 60], 1), ("D", [50, 62], 1), ("E", [52, 64], 1), ("F", [53, 65], 1), ("G", [55, 67], 1),
+                ("G", [55, 67], 1), ("F", [53, 65], 1), ("E", [52, 64], 1), ("D", [50, 62], 1), ("C", [48, 60], 2)
+            ])
+        ),
+        Piece(
+            id: "piano-contrary-motion",
+            title: "Contrary motion",
+            composer: "Cadenza exercise",
+            instrument: .piano,
+            tempoBPM: 60,
+            difficulty: "Beginner",
+            summary: "The hands start on middle C and move apart, then come back together.",
+            events: ScoreBuilder.chords([
+                ("C", [60], 1),
+                ("Out", [59, 62], 1),
+                ("Out", [57, 64], 1),
+                ("Out", [55, 65], 1),
+                ("Out", [53, 67], 1),
+                ("Out", [52, 69], 1),
+                ("Out", [50, 71], 1),
+                ("Out", [48, 72], 1),
+                ("Back", [50, 71], 1),
+                ("Back", [52, 69], 1),
+                ("Back", [53, 67], 1),
+                ("Back", [55, 65], 1),
+                ("Back", [57, 64], 1),
+                ("Back", [59, 62], 1),
+                ("C", [60], 2)
+            ])
+        ),
+        Piece(
+            id: "piano-c-major-hands",
+            title: "C major scale, hands together",
+            composer: "Cadenza exercise",
+            instrument: .piano,
+            tempoBPM: 72,
+            difficulty: "Beginner",
+            summary: "Two octaves of C major, left hand one octave below the right, up and back down.",
+            events: ScoreBuilder.chords([
+                ("C", [48, 60], 1), ("D", [50, 62], 1), ("E", [52, 64], 1), ("F", [53, 65], 1),
+                ("G", [55, 67], 1), ("A", [57, 69], 1), ("B", [59, 71], 1), ("C", [60, 72], 1),
+                ("D", [62, 74], 1), ("E", [64, 76], 1), ("F", [65, 77], 1), ("G", [67, 79], 1),
+                ("A", [69, 81], 1), ("B", [71, 83], 1), ("C", [72, 84], 1),
+                ("B", [71, 83], 1), ("A", [69, 81], 1), ("G", [67, 79], 1), ("F", [65, 77], 1),
+                ("E", [64, 76], 1), ("D", [62, 74], 1), ("C", [60, 72], 1), ("B", [59, 71], 1),
+                ("A", [57, 69], 1), ("G", [55, 67], 1), ("F", [53, 65], 1), ("E", [52, 64], 1),
+                ("D", [50, 62], 1), ("C", [48, 60], 2)
+            ])
+        ),
+        Piece(
             id: "piano-ode-to-joy",
             title: "Ode to Joy",
-            composer: "Ludwig van Beethoven",
+            composer: "Ludwig van Beethoven, teaching arrangement",
             instrument: .piano,
-            tempoBPM: 96,
+            tempoBPM: 88,
             difficulty: "Beginner",
-            summary: "The famous theme from the Ninth Symphony, in C major for the right hand.",
-            events: ScoreBuilder.melody([
-                64, 64, 65, 67, 67, 65, 64, 62,
-                60, 60, 62, 64, 64, 62, 62, nil,
-                64, 64, 65, 67, 67, 65, 64, 62,
-                60, 60, 62, 64, 62, 60, 60
+            summary: "The Ninth Symphony theme with the right-hand melody and a left-hand bass on every note.",
+            events: ScoreBuilder.chords([
+                ("E", [48, 64], 1), ("E", [48, 64], 1), ("F", [48, 65], 1), ("G", [48, 67], 1),
+                ("G", [43, 67], 1), ("F", [43, 65], 1), ("E", [43, 64], 1), ("D", [43, 62], 1),
+                ("C", [48, 60], 1), ("C", [48, 60], 1), ("D", [43, 62], 1), ("E", [43, 64], 1),
+                ("E", [48, 64], 1), ("D", [43, 62], 1), ("D", [48, 62], 2),
+                ("E", [48, 64], 1), ("E", [48, 64], 1), ("F", [48, 65], 1), ("G", [48, 67], 1),
+                ("G", [43, 67], 1), ("F", [43, 65], 1), ("E", [43, 64], 1), ("D", [43, 62], 1),
+                ("C", [48, 60], 1), ("C", [48, 60], 1), ("D", [43, 62], 1), ("E", [43, 64], 1),
+                ("D", [43, 62], 1), ("C", [48, 60], 1), ("C", [48, 60], 2),
+                ("D", [43, 62], 1), ("D", [43, 62], 1), ("E", [48, 64], 1), ("C", [48, 60], 1),
+                ("D", [43, 62], 1), ("E", [48, 64], 1), ("F", [48, 65], 1), ("E", [48, 64], 1),
+                ("C", [48, 60], 1), ("D", [43, 62], 1), ("E", [48, 64], 1), ("F", [48, 65], 1),
+                ("E", [48, 64], 1), ("D", [43, 62], 1), ("C", [48, 60], 1), ("D", [43, 62], 1),
+                ("G", [43, 55], 2)
             ])
         ),
         Piece(
@@ -140,97 +209,126 @@ enum Library {
             instrument: .piano,
             tempoBPM: 72,
             difficulty: "Beginner",
-            summary: "Left-hand chords under the Ode to Joy theme, one chord at a time.",
+            summary: "Right-hand melody over left-hand chords, so both hands play on every step.",
             events: ScoreBuilder.chords([
-                ("C", [48, 52, 55], 2),
-                ("C", [48, 52, 55], 2),
-                ("G", [43, 47, 50], 2),
-                ("C", [48, 52, 55], 2),
-                ("C", [48, 52, 55], 2),
-                ("G", [43, 47, 50], 2),
-                ("C", [48, 52, 55], 2),
-                ("G", [43, 47, 50], 2),
-                ("C", [48, 52, 55], 4)
+                ("C", [48, 52, 55, 64], 1), ("C", [48, 52, 55, 64], 1), ("C", [48, 52, 55, 65], 1), ("C", [48, 52, 55, 67], 1),
+                ("G", [43, 47, 50, 67], 1), ("G", [43, 47, 50, 65], 1), ("G", [43, 47, 50, 64], 1), ("G", [43, 47, 50, 62], 1),
+                ("C", [48, 52, 55, 60], 1), ("C", [48, 52, 55, 60], 1), ("G", [43, 47, 50, 62], 1), ("G", [43, 47, 50, 64], 1),
+                ("C", [48, 52, 55, 64], 1), ("G", [43, 47, 50, 62], 1), ("C", [48, 52, 55, 62], 2),
+                ("C", [48, 52, 55, 64], 1), ("C", [48, 52, 55, 64], 1), ("C", [48, 52, 55, 65], 1), ("C", [48, 52, 55, 67], 1),
+                ("G", [43, 47, 50, 67], 1), ("G", [43, 47, 50, 65], 1), ("G", [43, 47, 50, 64], 1), ("G", [43, 47, 50, 62], 1),
+                ("C", [48, 52, 55, 60], 1), ("C", [48, 52, 55, 60], 1), ("G", [43, 47, 50, 62], 1), ("G", [43, 47, 50, 64], 1),
+                ("G", [43, 47, 50, 62], 1), ("C", [48, 52, 55, 60], 1), ("C", [48, 52, 55, 60], 2)
             ])
         ),
         Piece(
             id: "piano-minuet-g",
-            title: "Minuet in G, opening",
+            title: "Minuet in G",
             composer: "Christian Petzold, teaching arrangement",
             instrument: .piano,
-            tempoBPM: 100,
+            tempoBPM: 92,
             difficulty: "Beginner",
-            summary: "The first phrases of the Minuet in G often taught from the Notebook for Anna Magdalena Bach.",
-            events: ScoreBuilder.melody([
-                74, 67, 69, 71, 72, 74, 67, 67,
-                76, 72, 74, 76, 78, 79, 67, 67,
-                72, 74, 72, 71, 69, 71, 69, 67, 66, 67, 69, 67, 66, 64, 62
+            summary: "The Minuet in G with the right-hand melody and a left-hand bass under each phrase.",
+            events: ScoreBuilder.chords([
+                ("D", [43, 74], 1), ("G", [47, 67], 1), ("A", [48, 69], 1), ("B", [50, 71], 1),
+                ("C", [48, 72], 1), ("D", [47, 74], 1), ("G", [43, 67], 1), ("G", [43, 67], 1),
+                ("E", [48, 76], 1), ("C", [48, 72], 1), ("D", [47, 74], 1), ("E", [48, 76], 1),
+                ("F♯", [50, 78], 1), ("G", [43, 79], 1), ("G", [43, 67], 1), ("G", [43, 67], 1),
+                ("C", [48, 72], 1), ("D", [50, 74], 1), ("C", [48, 72], 1), ("B", [47, 71], 1),
+                ("A", [45, 69], 1), ("B", [47, 71], 1), ("A", [45, 69], 1), ("G", [43, 67], 1),
+                ("F♯", [42, 66], 1), ("G", [43, 67], 1), ("A", [45, 69], 1), ("G", [43, 67], 1),
+                ("F♯", [42, 66], 1), ("E", [40, 64], 1), ("D", [38, 62], 2),
+                ("D", [43, 74], 1), ("G", [47, 67], 1), ("A", [48, 69], 1), ("B", [50, 71], 1),
+                ("C", [48, 72], 1), ("D", [47, 74], 1), ("G", [43, 67], 1), ("G", [43, 67], 1)
             ])
         ),
         Piece(
             id: "piano-fur-elise",
             title: "Für Elise, opening",
-            composer: "Ludwig van Beethoven",
+            composer: "Ludwig van Beethoven, teaching arrangement",
             instrument: .piano,
-            tempoBPM: 84,
+            tempoBPM: 76,
             difficulty: "Intermediate",
-            summary: "The opening right-hand figure of Für Elise, including the D-sharp neighbour notes.",
-            events: ScoreBuilder.melody([
-                76, 75, 76, 75, 76, 71, 74, 72, 69, nil,
-                60, 64, 69, 71, nil,
-                64, 68, 71, 72, nil,
-                64, 76, 75, 76, 75, 76, 71, 74, 72, 69
+            summary: "The opening of Für Elise with the right-hand neighbour notes and the left-hand A minor accompaniment.",
+            events: ScoreBuilder.chords([
+                ("E", [45, 76], 1), ("D♯", [52, 75], 1), ("E", [57, 76], 1), ("D♯", [52, 75], 1),
+                ("E", [45, 76], 1), ("B", [52, 71], 1), ("D", [57, 74], 1), ("C", [52, 72], 1),
+                ("A", [45, 69], 2),
+                ("C", [48, 60], 1), ("E", [52, 64], 1), ("A", [57, 69], 1), ("B", [52, 71], 2),
+                ("E", [40, 64], 1), ("G♯", [52, 68], 1), ("B", [56, 71], 1), ("C", [52, 72], 2),
+                ("E", [45, 76], 1), ("D♯", [52, 75], 1), ("E", [57, 76], 1), ("D♯", [52, 75], 1),
+                ("E", [45, 76], 1), ("B", [52, 71], 1), ("D", [57, 74], 1), ("C", [52, 72], 1),
+                ("A", [45, 69], 2),
+                ("C", [48, 60], 1), ("E", [52, 64], 1), ("A", [57, 69], 1), ("B", [52, 71], 1),
+                ("C", [48, 72], 1), ("B", [47, 71], 1), ("A", [45, 69], 2)
             ])
         ),
         Piece(
             id: "piano-prelude-c",
-            title: "Prelude in C, first bars",
+            title: "Prelude in C",
             composer: "J. S. Bach",
             instrument: .piano,
-            tempoBPM: 66,
+            tempoBPM: 60,
             difficulty: "Intermediate",
-            summary: "The first four bars of Bach's Prelude in C major from The Well-Tempered Clavier, Book I.",
+            summary: "The first eight bars of Bach's Prelude in C, with left-hand bass notes and right-hand broken chords.",
             events: ScoreBuilder.melody([
-                60, 64, 67, 72, 76, 67, 72, 76,
-                60, 64, 67, 72, 76, 67, 72, 76,
-                60, 62, 69, 74, 77, 69, 74, 77,
-                60, 62, 69, 74, 77, 69, 74, 77
+                48, 52, 55, 60, 64, 55, 60, 64,
+                48, 52, 55, 60, 64, 55, 60, 64,
+                48, 50, 57, 62, 65, 57, 62, 65,
+                48, 50, 57, 62, 65, 57, 62, 65,
+                47, 50, 55, 62, 65, 55, 62, 65,
+                47, 50, 55, 62, 65, 55, 62, 65,
+                48, 52, 55, 60, 64, 55, 60, 64,
+                48, 52, 55, 60, 64, 55, 60, 64,
+                48, 52, 57, 60, 64, 57, 60, 64,
+                48, 52, 57, 60, 64, 57, 60, 64,
+                48, 50, 54, 57, 62, 54, 57, 62,
+                48, 50, 54, 57, 62, 54, 57, 62
             ], beat: 0.5)
         ),
         Piece(
             id: "piano-canon-d",
-            title: "Canon in D, chords",
+            title: "Canon in D",
             composer: "Johann Pachelbel, teaching arrangement",
             instrument: .piano,
-            tempoBPM: 68,
+            tempoBPM: 66,
             difficulty: "Beginner",
-            summary: "The repeating Canon in D progression as slow piano chords.",
+            summary: "The Canon in D melody in the right hand, with the repeating left-hand chords underneath.",
             events: ScoreBuilder.chords([
-                ("D", [50, 54, 57], 2),
-                ("A", [45, 49, 52], 2),
-                ("Bm", [47, 50, 54], 2),
-                ("F♯m", [42, 45, 49], 2),
-                ("G", [43, 47, 50], 2),
-                ("D", [50, 54, 57], 2),
-                ("G", [43, 47, 50], 2),
-                ("A", [45, 49, 52], 2)
+                ("D", [50, 54, 57, 78], 1), ("D", [50, 54, 57, 76], 1),
+                ("A", [45, 49, 52, 74], 1), ("A", [45, 49, 52, 73], 1),
+                ("Bm", [47, 50, 54, 71], 1), ("Bm", [47, 50, 54, 69], 1),
+                ("F♯m", [42, 45, 49, 71], 1), ("F♯m", [42, 45, 49, 73], 1),
+                ("G", [43, 47, 50, 74], 1), ("G", [43, 47, 50, 73], 1),
+                ("D", [50, 54, 57, 71], 1), ("D", [50, 54, 57, 69], 1),
+                ("G", [43, 47, 50, 67], 1), ("G", [43, 47, 50, 69], 1),
+                ("A", [45, 49, 52, 71], 1), ("A", [45, 49, 52, 73], 1),
+                ("D", [50, 54, 57, 78], 1), ("D", [50, 54, 57, 76], 1),
+                ("A", [45, 49, 52, 74], 1), ("A", [45, 49, 52, 73], 1),
+                ("Bm", [47, 50, 54, 71], 1), ("Bm", [47, 50, 54, 69], 1),
+                ("F♯m", [42, 45, 49, 71], 1), ("F♯m", [42, 45, 49, 73], 1),
+                ("G", [43, 47, 50, 74], 1), ("D", [50, 54, 57, 69], 1),
+                ("G", [43, 47, 50, 71], 1), ("A", [45, 49, 52, 73], 1),
+                ("D", [50, 54, 57, 74], 2)
             ])
         ),
         Piece(
             id: "piano-gymnopedie",
-            title: "Gymnopédie No. 1, opening",
+            title: "Gymnopédie No. 1",
             composer: "Erik Satie, teaching arrangement",
             instrument: .piano,
-            tempoBPM: 60,
+            tempoBPM: 58,
             difficulty: "Intermediate",
-            summary: "The opening left-hand chords and right-hand notes of Satie's Gymnopédie No. 1.",
+            summary: "A longer opening of Gymnopédie No. 1, with left-hand bass and chords under the right-hand notes.",
             events: ScoreBuilder.chords([
-                ("Gmaj7", [43, 59, 62, 66], 3),
-                ("Dmaj7", [38, 57, 61, 66], 3),
-                ("Gmaj7", [43, 59, 62, 66], 3),
-                ("Dmaj7", [38, 57, 61, 66], 3),
-                ("Gmaj7", [43, 59, 62, 66], 3),
-                ("Cmaj7", [36, 55, 59, 64], 3)
+                ("G", [43, 59, 62, 66], 2), ("G", [43, 78], 1), ("G", [43, 76], 1),
+                ("D", [38, 57, 61, 66], 2), ("D", [38, 74], 1), ("D", [38, 73], 1),
+                ("G", [43, 59, 62, 66], 2), ("G", [43, 71], 1), ("G", [43, 69], 1),
+                ("D", [38, 57, 61, 66], 2), ("D", [38, 74], 1), ("D", [38, 76], 1),
+                ("G", [43, 59, 62, 66], 2), ("G", [43, 78], 1), ("G", [43, 81], 1),
+                ("C", [36, 55, 59, 64], 2), ("C", [36, 79], 1), ("C", [36, 76], 1),
+                ("G", [43, 59, 62, 66], 2), ("G", [43, 74], 1), ("G", [43, 71], 1),
+                ("D", [38, 57, 61, 66], 2), ("D", [38, 69], 1), ("D", [38, 66], 2)
             ])
         )
     ]
@@ -341,7 +439,7 @@ enum Library {
             id: "piano-first-steps",
             instrument: .piano,
             title: "First steps on piano",
-            summary: "Find middle C, play a five-finger pattern, and learn the first chords.",
+            summary: "Find middle C, play a five-finger pattern, learn the first chords, then play with both hands.",
             steps: [
                 LessonStep(
                     id: "p1",
@@ -372,6 +470,16 @@ enum Library {
                     pieceID: "piano-first-chords",
                     targetMIDI: [60, 64, 67],
                     guitar: []
+                ),
+                LessonStep(
+                    id: "p3b",
+                    title: "Both hands together",
+                    instruction: "Place your left thumb on C3 and your right thumb on middle C. Play the five-finger pattern with both hands at the same time. The full keyboard shows every octave, so scroll if you need a lower or higher key.",
+                    spoken: "Now both hands together. Left thumb on C3, right thumb on middle C.",
+                    kind: .play,
+                    pieceID: "piano-both-hands-fifths",
+                    targetMIDI: [48, 60],
+                    guitar: []
                 )
             ]
         ),
@@ -379,13 +487,13 @@ enum Library {
             id: "piano-classical-pieces",
             instrument: .piano,
             title: "Classical piano pieces",
-            summary: "Study Ode to Joy, the Minuet in G, Für Elise, Bach's Prelude, and Canon in D.",
+            summary: "Play both hands in Ode to Joy, the Minuet in G, Für Elise, Bach's Prelude, Canon in D, and Gymnopédie No. 1.",
             steps: [
                 LessonStep(
                     id: "p4",
                     title: "Ode to Joy",
-                    instruction: "Start in slow mode and follow each note. When the melody feels steady, switch to normal mode. Cadenza will listen while you play and tell you if a note is wrong.",
-                    spoken: "Let's play Ode to Joy. Start slowly, one note at a time.",
+                    instruction: "Play the right-hand melody with a left-hand bass note under each step. Start in slow mode. When both hands feel steady, switch to normal mode. Cadenza listens and tells you if a note is wrong.",
+                    spoken: "Let's play Ode to Joy with both hands. Start slowly.",
                     kind: .play,
                     pieceID: "piano-ode-to-joy",
                     targetMIDI: [],
@@ -394,8 +502,8 @@ enum Library {
                 LessonStep(
                     id: "p5",
                     title: "Follow the chords",
-                    instruction: "Open Ode to Joy with chords, or Canon in D. Slow mode waits for each chord. Normal mode keeps time and listens. If a chord is wrong, you can continue, or stop and restart from the previous chord.",
-                    spoken: "Play each chord and wait for me to follow. If a chord is wrong, we can go back.",
+                    instruction: "Open Ode to Joy with chords, or Canon in D. The left hand holds the chord while the right hand plays the next melody note. Slow mode waits for both hands. If a chord is wrong, you can continue, or stop and restart from the previous chord.",
+                    spoken: "Play the left-hand chord with the right-hand note. If it is wrong, we can go back.",
                     kind: .play,
                     pieceID: "piano-ode-chords",
                     targetMIDI: [],
@@ -404,8 +512,8 @@ enum Library {
                 LessonStep(
                     id: "p6",
                     title: "Für Elise",
-                    instruction: "The opening alternates E and D sharp. Keep the neighbour notes light. Use slow mode until the pattern is even.",
-                    spoken: "Für Elise begins with E and D sharp. Keep those neighbour notes light.",
+                    instruction: "The right hand alternates E and D sharp while the left hand plays the A minor accompaniment. Keep the neighbour notes light, and use slow mode until both hands are even.",
+                    spoken: "Für Elise begins with E and D sharp in the right hand, and A in the left.",
                     kind: .play,
                     pieceID: "piano-fur-elise",
                     targetMIDI: [],
@@ -414,8 +522,8 @@ enum Library {
                 LessonStep(
                     id: "p7",
                     title: "Bach Prelude in C",
-                    instruction: "Each bar is a broken chord. Play the notes evenly, without rushing the top of the pattern.",
-                    spoken: "Play Bach's Prelude in C as even broken chords.",
+                    instruction: "Each bar starts in the left hand and continues in the right. Play the broken chords evenly across both hands, without rushing the top of the pattern.",
+                    spoken: "Play Bach's Prelude in C with both hands, as even broken chords.",
                     kind: .play,
                     pieceID: "piano-prelude-c",
                     targetMIDI: [],

@@ -118,16 +118,19 @@ enum PitchDetector {
         let binHz = sampleRate / Double(spectrum.count * 2)
         var classEnergy = [Double](repeating: 0, count: 12)
         var midiEnergy: [(Int, Double)] = []
+        var midiFundamental: [(Int, Double)] = []
 
-        for midi in 36...96 {
+        for midi in PianoKeyboard.lowestMIDI...PianoKeyboard.highestMIDI {
             let f0 = Pitch.frequency(midi: midi, a4: a4)
-            var energyAtNote = 0.0
-            for harmonic in 1...4 {
+            let fundamental = peak(around: f0, spectrum: spectrum, binHz: binHz)
+            var energyAtNote = fundamental
+            for harmonic in 2...4 {
                 let freq = f0 * Double(harmonic)
                 if freq >= sampleRate / 2 - binHz { break }
                 energyAtNote += peak(around: freq, spectrum: spectrum, binHz: binHz) / Double(harmonic)
             }
             midiEnergy.append((midi, energyAtNote))
+            midiFundamental.append((midi, fundamental))
             classEnergy[Pitch.pitchClass(midi)] += energyAtNote
         }
 
@@ -152,12 +155,9 @@ enum PitchDetector {
                 if notes.count == 4 { break }
             }
         } else {
-            for midi in expected {
-                let value = midiEnergy.first(where: { $0.0 == midi })?.1 ?? 0
-                let classValue = classEnergy[Pitch.pitchClass(midi)]
-                if value > (midiEnergy.map(\.1).max() ?? 0) * 0.18 || classValue > maxClass * 0.34 {
-                    notes.append(midi)
-                }
+            let peak = midiFundamental.map(\.1).max() ?? 0
+            for midi in expected where noteIsPresent(midi, fundamentals: midiFundamental, peak: peak) {
+                notes.append(midi)
             }
             for pc in presentClasses where !expected.map(Pitch.pitchClass).contains(pc) {
                 if let extra = midiEnergy.filter({ Pitch.pitchClass($0.0) == pc }).max(by: { $0.1 < $1.1 }) {
@@ -187,11 +187,28 @@ enum PitchDetector {
             }
             return false
         }
-        let expectedClasses = Set(expected.map(Pitch.pitchClass))
-        let heardClasses = Set(heardMIDI.map(Pitch.pitchClass))
-        let missing = expectedClasses.subtracting(heardClasses)
-        let extras = heardClasses.subtracting(expectedClasses)
+        let heard = Set(heardMIDI)
+        let wanted = Set(expected)
+        let missing = wanted.subtracting(heard)
+        let extras = heard.subtracting(wanted)
         return missing.isEmpty && extras.count <= 1
+    }
+
+    /// A note counts only when its own fundamental is present. The octave above can light up a lower note's harmonic series, and the octave below can light up this note as a harmonic.
+    private static func noteIsPresent(_ midi: Int, fundamentals: [(Int, Double)], peak: Double) -> Bool {
+        let value = energy(of: midi, in: fundamentals)
+        guard peak > 0, value > peak * 0.20 else { return false }
+        let lower = midi - 12
+        guard lower >= PianoKeyboard.lowestMIDI else { return true }
+        let lowerEnergy = energy(of: lower, in: fundamentals)
+        if lowerEnergy > peak * 0.22, value <= lowerEnergy * 0.62 {
+            return false
+        }
+        return true
+    }
+
+    private static func energy(of midi: Int, in midiEnergy: [(Int, Double)]) -> Double {
+        midiEnergy.first(where: { $0.0 == midi })?.1 ?? 0
     }
 
     private static func parabolicTau(_ cmnd: [Float], tau: Int) -> Double {

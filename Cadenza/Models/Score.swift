@@ -12,13 +12,22 @@ struct ScoreEvent: Identifiable, Hashable, Codable, Sendable {
     var isRest: Bool { notes.isEmpty }
     var isChord: Bool { notes.count > 1 }
 
+    var handsSpoken: String {
+        let left = notes.filter { $0 < 60 }
+        let right = notes.filter { $0 >= 60 }
+        if !left.isEmpty && !right.isEmpty {
+            return "left hand \(Pitch.spokenNames(of: left)), right hand \(Pitch.spokenNames(of: right))"
+        }
+        return Pitch.spokenNames(of: notes)
+    }
+
     var spokenTarget: String {
         if isRest { return "rest" }
         if !guitar.isEmpty {
             return guitar.map(\.label).joined(separator: ", ")
         }
         if isChord {
-            return "\(label): \(Pitch.spokenNames(of: notes))"
+            return "\(label): \(handsSpoken)"
         }
         return Pitch.spokenName(midi: notes[0])
     }
@@ -116,12 +125,21 @@ enum ScoreBuilder {
                     notes: item.1,
                     guitar: [],
                     label: item.0,
-                    hint: item.0
+                    hint: Self.handsHint(item.1)
                 )
             )
             cursor += item.2
         }
         return events
+    }
+
+    static func handsHint(_ notes: [Int]) -> String {
+        let left = notes.filter { $0 < 60 }
+        let right = notes.filter { $0 >= 60 }
+        if !left.isEmpty && !right.isEmpty {
+            return "Left \(Pitch.names(of: left)) · Right \(Pitch.names(of: right))"
+        }
+        return Pitch.names(of: notes)
     }
 
     static func guitarLine(_ positions: [(Int, Int, Double)]) -> [ScoreEvent] {

@@ -21,6 +21,13 @@ enum Instrument: String, CaseIterable, Identifiable, Codable, Sendable {
     }
 }
 
+enum PianoKeyboard {
+    /// Standard 88-key piano: A0 through C8.
+    static let lowestMIDI = 21
+    static let highestMIDI = 108
+    static let keyCount = highestMIDI - lowestMIDI + 1
+}
+
 enum Pitch {
     static let names = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"]
     static let spokenNames = ["C", "C sharp", "D", "D sharp", "E", "F", "F sharp", "G", "G sharp", "A", "A sharp", "B"]

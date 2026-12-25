@@ -10,9 +10,9 @@ struct CadenzaApp: App {
                 .environmentObject(model)
                 .environmentObject(model.settings)
                 .preferredColorScheme(.dark)
-                .frame(minWidth: 1040, minHeight: 760)
+                .frame(minWidth: 980, minHeight: 640)
         }
-        .defaultSize(width: 1220, height: 860)
+        .defaultSize(width: 1180, height: 740)
         .commands {
             CommandGroup(replacing: .newItem) {}
         }

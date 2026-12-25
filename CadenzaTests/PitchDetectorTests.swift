@@ -24,6 +24,25 @@ final class PitchDetectorTests: XCTestCase {
         XCTAssertTrue(Set(harmony.pitchClasses).isSuperset(of: [0, 4, 7]))
     }
 
+    func testHarmonyFindsBothHandsOctaves() {
+        let expected = [48, 60, 64, 67]
+        let samples = ToneSynth.render(midis: expected, duration: 0.35, sampleRate: 44100, instrument: .piano)
+        let harmony = PitchDetector.harmony(samples: samples, sampleRate: 44100, expected: expected)
+        XCTAssertTrue(PitchDetector.matches(heardMIDI: harmony.midiNotes, expected: expected), "heard \(harmony.midiNotes)")
+    }
+
+    func testHarmonyRejectsOneHandWhenBothOctavesAreRequired() {
+        let expected = [48, 60]
+        let rightOnly = ToneSynth.render(midis: [60], duration: 0.35, sampleRate: 44100, instrument: .piano)
+        let leftOnly = ToneSynth.render(midis: [48], duration: 0.35, sampleRate: 44100, instrument: .piano)
+        let rightHarmony = PitchDetector.harmony(samples: rightOnly, sampleRate: 44100, expected: expected)
+        let leftHarmony = PitchDetector.harmony(samples: leftOnly, sampleRate: 44100, expected: expected)
+        XCTAssertFalse(PitchDetector.matches(heardMIDI: rightHarmony.midiNotes, expected: expected), "right only heard \(rightHarmony.midiNotes)")
+        XCTAssertFalse(PitchDetector.matches(heardMIDI: leftHarmony.midiNotes, expected: expected), "left only heard \(leftHarmony.midiNotes)")
+        XCTAssertFalse(rightHarmony.midiNotes.contains(48), "right hand should not invent C3, heard \(rightHarmony.midiNotes)")
+        XCTAssertFalse(leftHarmony.midiNotes.contains(60), "left hand should not invent C4, heard \(leftHarmony.midiNotes)")
+    }
+
     func testWrongNoteDoesNotMatch() {
         XCTAssertFalse(PitchDetector.matches(heardMIDI: [62], expected: [60]))
         XCTAssertTrue(PitchDetector.matches(heardMIDI: [60], expected: [60]))
