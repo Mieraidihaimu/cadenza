@@ -18,7 +18,7 @@ struct HomeView: View {
 
                 HStack(spacing: 16) {
                     instrumentCard(.guitar, detail: "Tune the six strings, then learn classical melodies.")
-                    instrumentCard(.piano, detail: "Use the full 88-key keyboard, and practise both hands together.")
+                    instrumentCard(.piano, detail: "Use the full 88-key keyboard, both hands, and falling-note Guide mode.")
                 }
 
                 VStack(alignment: .leading, spacing: 12) {

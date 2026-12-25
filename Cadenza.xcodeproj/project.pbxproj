@@ -10,12 +10,14 @@
 		11C648AA0041FC14E1BE51E4 /* PitchDetectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D96F09BD59A0C8DDFAFFEDF /* PitchDetectorTests.swift */; };
 		16289F13EDC7400E8363C949 /* TonePlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46B87506045E0946744BA257 /* TonePlayer.swift */; };
 		23CD61A5903C25D079EF12F4 /* MusicTheory.swift in Sources */ = {isa = PBXBuildFile; fileRef = D11B1566645CAF52325B940F /* MusicTheory.swift */; };
+		3195E53E94ABEFC40691CCF1 /* PianoHighway.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00BEAF0F0F356142859C0675 /* PianoHighway.swift */; };
 		4FD747B9A728A72FF32B5D91 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8B595B60F5289CFA59562E3 /* SettingsView.swift */; };
 		556DDD2CAE8C590D7D3DD46D /* FretboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7895F704B383E40051849B7E /* FretboardView.swift */; };
 		5D72F16D53B872595D4DEFBB /* LessonView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21FAF1072296B4D303F73B2F /* LessonView.swift */; };
 		7264FAF307DAD6B520A0DD98 /* PianoKeyboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCBF798A8E47244AE3A0F85F /* PianoKeyboardView.swift */; };
 		78B5299BB1431DCD8C201587 /* CadenzaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 602E2FD6EF6C08938CEAD6E7 /* CadenzaApp.swift */; };
 		7A3CB81EE30E5A10878DDB05 /* TunerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 028146C50C5479E0566516FA /* TunerView.swift */; };
+		7DD67B652197578BDBF07798 /* PianoHighwayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCA4DCDA016C4AD46D7AB4FE /* PianoHighwayView.swift */; };
 		7F28135EB4789B96AF80430C /* PracticeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7C77D3D830FB723957C1D46 /* PracticeView.swift */; };
 		84800C8F1DE24A8C66BC7699 /* PitchDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7799572D083405E123ACDDE /* PitchDetector.swift */; };
 		86887017EA06B0A607EDB962 /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = D69C4E6ACFFA646DB0A82B01 /* Library.swift */; };
@@ -44,6 +46,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		00BEAF0F0F356142859C0675 /* PianoHighway.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PianoHighway.swift; sourceTree = "<group>"; };
 		028146C50C5479E0566516FA /* TunerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunerView.swift; sourceTree = "<group>"; };
 		02AE560152BC914FDD6405D6 /* PracticeSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeSession.swift; sourceTree = "<group>"; };
 		04CCD0CDB2EA6C3F4947C26B /* Score.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Score.swift; sourceTree = "<group>"; };
@@ -64,6 +67,7 @@
 		9C4577EC21295F7D36BD46EE /* SampleStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleStore.swift; sourceTree = "<group>"; };
 		9F48386185F7E37392C33B0A /* CadenzaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CadenzaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B1333C6641C7DD0C6F9DAE8B /* VoiceCoach.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceCoach.swift; sourceTree = "<group>"; };
+		BCA4DCDA016C4AD46D7AB4FE /* PianoHighwayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PianoHighwayView.swift; sourceTree = "<group>"; };
 		D11B1566645CAF52325B940F /* MusicTheory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicTheory.swift; sourceTree = "<group>"; };
 		D69C4E6ACFFA646DB0A82B01 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
 		D7799572D083405E123ACDDE /* PitchDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PitchDetector.swift; sourceTree = "<group>"; };
@@ -92,6 +96,7 @@
 				7895F704B383E40051849B7E /* FretboardView.swift */,
 				3EF561EC6E5AF3F568DD26AE /* HomeView.swift */,
 				21FAF1072296B4D303F73B2F /* LessonView.swift */,
+				BCA4DCDA016C4AD46D7AB4FE /* PianoHighwayView.swift */,
 				DCBF798A8E47244AE3A0F85F /* PianoKeyboardView.swift */,
 				F7C77D3D830FB723957C1D46 /* PracticeView.swift */,
 				1BCA7E9F69BD210AF003804B /* RootView.swift */,
@@ -141,6 +146,7 @@
 			children = (
 				2C21E22502068DED408A17D2 /* AppSettings.swift */,
 				D11B1566645CAF52325B940F /* MusicTheory.swift */,
+				00BEAF0F0F356142859C0675 /* PianoHighway.swift */,
 				04CCD0CDB2EA6C3F4947C26B /* Score.swift */,
 			);
 			path = Models;
@@ -264,6 +270,8 @@
 				86887017EA06B0A607EDB962 /* Library.swift in Sources */,
 				A6D28151FCAC8F6F341BA2BE /* MicrophoneListener.swift in Sources */,
 				23CD61A5903C25D079EF12F4 /* MusicTheory.swift in Sources */,
+				3195E53E94ABEFC40691CCF1 /* PianoHighway.swift in Sources */,
+				7DD67B652197578BDBF07798 /* PianoHighwayView.swift in Sources */,
 				7264FAF307DAD6B520A0DD98 /* PianoKeyboardView.swift in Sources */,
 				84800C8F1DE24A8C66BC7699 /* PitchDetector.swift in Sources */,
 				DA515A0FEC44CC57938932BE /* PracticeSession.swift in Sources */,

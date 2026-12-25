@@ -100,6 +100,80 @@ final class PracticeSessionTests: XCTestCase {
         }
     }
 
+    func testGuideHighwayShowsEveryPianoPieceWithHoldLengths() {
+        for piece in Library.pieces(for: .piano) {
+            let notes = PianoHighway.notes(for: piece)
+            XCTAssertFalse(notes.isEmpty, piece.id)
+            XCTAssertEqual(notes.count, piece.events.flatMap(\.notes).count, piece.id)
+            XCTAssertTrue(notes.allSatisfy { $0.durationBeats > 0 }, piece.id)
+            let held = notes.contains { $0.durationBeats >= 2 }
+            let short = notes.contains { $0.durationBeats <= 1 }
+            XCTAssertTrue(held || short, piece.id)
+        }
+
+        let longNote = HighwayNote(id: "long", midi: 60, startBeat: 0, durationBeats: 2, isLeftHand: false)
+        let shortNote = HighwayNote(id: "short", midi: 62, startBeat: 0, durationBeats: 0.5, isLeftHand: false)
+        let longBar = PianoHighway.bar(for: longNote, playhead: 0)
+        let shortBar = PianoHighway.bar(for: shortNote, playhead: 0)
+        XCTAssertGreaterThan(longBar.height, shortBar.height)
+        XCTAssertEqual(PianoKeyboardLayout.frame(for: 60)?.width, PianoKeyboardLayout.whiteKeyWidth)
+        XCTAssertLessThan(PianoKeyboardLayout.frame(for: 61)?.width ?? 99, PianoKeyboardLayout.whiteKeyWidth)
+    }
+
+    func testGuideModeFollowsTheClockAndKeepsHoldTiming() {
+        let session = PracticeSession()
+        let piece = Library.piece(id: "piano-ode-to-joy")!
+        session.load(piece, mode: .guide, policy: .continuePlaying)
+        session.start()
+        let start = Date()
+        XCTAssertEqual(session.playheadBeats(at: start, tempoScale: 1), 0, accuracy: 0.05)
+
+        session.evaluate(heard: piece.events[0].notes, onset: true, tempoBPM: piece.tempoBPM, tempoScale: 1, now: start)
+        XCTAssertEqual(session.index, 0)
+        XCTAssertEqual(session.hits, 1)
+
+        let later = start.addingTimeInterval(60 / piece.tempoBPM + 0.02)
+        session.evaluate(heard: [], onset: false, tempoBPM: piece.tempoBPM, tempoScale: 1, now: later)
+        XCTAssertEqual(session.index, 1)
+        XCTAssertGreaterThan(session.playheadBeats(at: later, tempoScale: 1), 0.9)
+    }
+
+    func testGuideOnscreenHitKeepsTheSlowedClock() {
+        let session = PracticeSession()
+        let piece = Library.piece(id: "piano-ode-to-joy")!
+        session.load(piece, mode: .guide, policy: .stopAndRestart)
+        session.start()
+        _ = session.playheadBeats(at: Date(), tempoScale: 0.8)
+
+        // One beat at the written tempo has passed. At 0.8 the hold is still open.
+        Thread.sleep(forTimeInterval: 60 / piece.tempoBPM + 0.03)
+        session.registerOnscreen(piece.events[0].notes, tempoScale: 0.8)
+        XCTAssertEqual(session.hits, 1)
+        XCTAssertEqual(session.index, 0)
+        XCTAssertEqual(session.phase, .listening)
+        XCTAssertLessThan(session.playheadBeats(at: Date(), tempoScale: 0.8), 1)
+    }
+
+    func testGuideMissPausesAndFreezesTheFallingNotes() {
+        let session = PracticeSession()
+        let piece = Library.piece(id: "piano-ode-to-joy")!
+        session.load(piece, mode: .guide, policy: .stopAndRestart)
+        session.start()
+        let start = Date()
+        let missedAt = start.addingTimeInterval(60 / piece.tempoBPM + 0.05)
+        session.evaluate(heard: [], onset: false, tempoBPM: piece.tempoBPM, tempoScale: 1, now: missedAt)
+        XCTAssertEqual(session.phase, .pausedOnMistake)
+        XCTAssertEqual(session.index, 0)
+        XCTAssertEqual(session.mistakes, 1)
+
+        let frozen = session.playheadBeats(at: missedAt, tempoScale: 1)
+        let later = missedAt.addingTimeInterval(1.5)
+        XCTAssertEqual(session.playheadBeats(at: later, tempoScale: 1), frozen, accuracy: 0.001)
+        session.evaluate(heard: [], onset: false, tempoBPM: piece.tempoBPM, tempoScale: 1, now: later)
+        XCTAssertEqual(session.phase, .pausedOnMistake)
+        XCTAssertEqual(session.mistakes, 1)
+    }
+
     func testBothHandsMatchRequiresBothOctaves() {
         XCTAssertFalse(PitchDetector.matches(heardMIDI: [60], expected: [48, 60]))
         XCTAssertTrue(PitchDetector.matches(heardMIDI: [48, 60], expected: [48, 60]))

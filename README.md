@@ -10,6 +10,7 @@ A native Mac app for step-by-step guitar and piano. Tune a guitar, work through 
 - **Classical pieces.** Public-domain teaching arrangements, including Romance, Greensleeves, Lágrima, Bach's Bourrée, Ode to Joy, Minuet in G, Für Elise, Prelude in C, Canon in D, and Gymnopédie No. 1. The piano pieces use both hands and longer note sequences.
 - **Slow mode.** Cadenza waits for each note or chord before moving on.
 - **Normal / listen mode.** The music keeps time. Cadenza listens and flags a wrong note or chord.
+- **Guide mode.** For every piano piece, falling notes show which keys to press. The bar length is how long to hold the note. Blue bars are the left hand, gold bars are the right hand.
 - **Mistake handling.** Continue, or stop and restart from the previous chord. This is a setting, and the practice screen also offers both actions after a mistake.
 - **Voice coaching.** Spoken instructions and corrections. Cadenza talks to a local [ModelServing](https://github.com/Mieraidihaimu/ModelServing) daemon for Kokoro speech, Whisper commands, and short teaching replies. If the daemon is off, it uses the Mac system voice.
 
@@ -53,7 +54,7 @@ Allow microphone access when macOS asks. Cadenza needs it to tune a guitar and t
 make test
 ```
 
-The tests cover pitch detection, chord matching, slow-mode following, listen-mode mistakes, and restarting from the previous chord.
+The tests cover pitch detection, chord matching, slow-mode following, listen-mode mistakes, restarting from the previous chord, and Guide-mode falling notes with hold lengths.
 
 ## Voice commands
 
@@ -62,6 +63,7 @@ In a practice session, choose **Voice command** and say one of:
 - continue
 - restart
 - slower
+- guide
 - stop
 
 ## Project layout

@@ -35,6 +35,9 @@ final class PracticeSession: ObservableObject {
 
     private var startedAt: Date?
     private var eventStartedAt: Date?
+    private var clockStartedAt: Date?
+    private var frozenBeats: Double?
+    private var tempoScaleForClock: Double = 1
     private var matchedCurrent = false
     private var lastOnscreen: [Int] = []
     private var lastOnscreenAt: Date?
@@ -55,7 +58,11 @@ final class PracticeSession: ObservableObject {
 
     func load(_ piece: Piece, mode: PianoPlayMode, policy: MistakePolicy) {
         self.piece = piece
-        self.mode = piece.instrument == .piano ? mode : (mode == .slow ? .slow : .listen)
+        if piece.instrument == .piano {
+            self.mode = mode
+        } else {
+            self.mode = mode == .slow ? .slow : .listen
+        }
         self.policy = policy
         index = 0
         phase = .idle
@@ -66,6 +73,8 @@ final class PracticeSession: ObservableObject {
         lastOnscreen = []
         lastOnscreenAt = nil
         onscreenConsumed = true
+        clockStartedAt = nil
+        frozenBeats = 0
         feedback = PracticeFeedback(
             kind: .info,
             message: "Press Start, then play \(piece.title).",
@@ -75,16 +84,31 @@ final class PracticeSession: ObservableObject {
 
     func start() {
         guard piece != nil else { return }
+        index = 0
+        hits = 0
+        mistakes = 0
+        heardNotes = []
         phase = .listening
         startedAt = Date()
         eventStartedAt = Date()
         matchedCurrent = false
         stableWrongCount = 0
         onscreenConsumed = true
-        announceCurrent()
+        frozenBeats = nil
+        clockStartedAt = Date()
+        if mode == .guide {
+            feedback = PracticeFeedback(
+                kind: .waiting,
+                message: "Follow the falling notes. Press each key when its bar reaches the line, and hold for the length of the bar.",
+                spoken: "Follow the falling notes."
+            )
+        } else {
+            announceCurrent()
+        }
     }
 
     func stop() {
+        freezeClock(at: Date())
         phase = .idle
         startedAt = nil
         eventStartedAt = nil
@@ -93,25 +117,40 @@ final class PracticeSession: ObservableObject {
     func continueAfterMistake() {
         guard phase == .pausedOnMistake else { return }
         phase = .listening
+        resumeClock(at: Date())
         advance(success: false)
     }
 
     func restartFromPreviousChord() {
-        guard piece != nil else { return }
+        guard let piece else { return }
         index = max(0, index - 1)
         phase = .listening
         eventStartedAt = Date()
         matchedCurrent = false
         stableWrongCount = 0
         onscreenConsumed = true
+        if mode == .guide, piece.events.indices.contains(index) {
+            seekClock(to: piece.events[index].beat, at: Date())
+        } else {
+            resumeClock(at: Date())
+        }
         announceCurrent()
+    }
+
+    /// Beat position used by the falling-note highway. Frozen while practice is stopped or paused.
+    func playheadBeats(at now: Date, tempoScale: Double) -> Double {
+        tempoScaleForClock = tempoScale
+        if let frozenBeats { return frozenBeats }
+        guard let clockStartedAt, let piece else { return 0 }
+        let bpm = max(30, piece.tempoBPM * tempoScale)
+        return max(0, now.timeIntervalSince(clockStartedAt) * bpm / 60)
     }
 
     func ignoreMicrophone(for seconds: TimeInterval) {
         ignoreMicUntil = Date().addingTimeInterval(seconds)
     }
 
-    func registerOnscreen(_ notes: [Int]) {
+    func registerOnscreen(_ notes: [Int], tempoScale: Double = 1) {
         lastOnscreen = notes
         lastOnscreenAt = Date()
         onscreenConsumed = false
@@ -119,7 +158,7 @@ final class PracticeSession: ObservableObject {
         heardNotes = notes
         if phase == .listening {
             onscreenConsumed = true
-            evaluate(heard: notes, onset: true, tempoBPM: piece?.tempoBPM ?? 80, tempoScale: 1, immediate: true)
+            evaluate(heard: notes, onset: true, tempoBPM: piece?.tempoBPM ?? 80, tempoScale: tempoScale, immediate: true)
         }
     }
 
@@ -127,6 +166,9 @@ final class PracticeSession: ObservableObject {
         eventStartedAt = Date()
         matchedCurrent = false
         stableWrongCount = 0
+        if mode == .guide, phase == .listening, let event = currentEvent {
+            seekClock(to: event.beat, at: Date())
+        }
     }
 
     func tick(
@@ -138,7 +180,23 @@ final class PracticeSession: ObservableObject {
     ) {
         guard phase == .listening, let piece, let event = currentEvent else { return }
         if let ignoreMicUntil, now < ignoreMicUntil {
-            if mode == .listen {
+            if mode == .guide {
+                // Speech and the app's own tones should not hide a chord the player is already holding.
+                let harmony = PitchDetector.harmony(
+                    samples: samples,
+                    sampleRate: sampleRate,
+                    expected: event.notes,
+                    a4: a4,
+                    previousRMS: previousRMS
+                )
+                previousRMS = harmony.rms
+                if harmony.rms > 0.03, PitchDetector.matches(heardMIDI: harmony.midiNotes, expected: event.notes, guitarLooseOctave: false) {
+                    heardNotes = harmony.midiNotes
+                    evaluate(heard: harmony.midiNotes, onset: harmony.onset, tempoBPM: piece.tempoBPM, tempoScale: tempoScale, now: now)
+                } else {
+                    evaluate(heard: matchedCurrent ? event.notes : [], onset: false, tempoBPM: piece.tempoBPM, tempoScale: tempoScale, now: now)
+                }
+            } else if mode.keepsTime {
                 evaluate(heard: matchedCurrent ? event.notes : [], onset: false, tempoBPM: piece.tempoBPM, tempoScale: tempoScale, now: now)
             }
             return
@@ -190,7 +248,7 @@ final class PracticeSession: ObservableObject {
         if event.isRest {
             if mode == .slow {
                 advance(success: true)
-            } else if elapsed(now) >= duration(of: event, tempoBPM: tempoBPM, scale: tempoScale) {
+            } else if noteWindowElapsed(event, now: now, tempoBPM: tempoBPM, scale: tempoScale) {
                 advance(success: true)
             }
             return
@@ -213,31 +271,33 @@ final class PracticeSession: ObservableObject {
             if mode == .slow {
                 advance(success: true)
             }
-            return
+        } else {
+            if onset, !heard.isEmpty {
+                stableWrongCount += immediate ? 3 : 1
+            } else if heard.isEmpty {
+                stableWrongCount = 0
+            }
+
+            if stableWrongCount >= 3 {
+                handleMistake(
+                    heard: heard,
+                    expected: event,
+                    missed: false,
+                    now: now
+                )
+                return
+            }
         }
 
-        if onset, !heard.isEmpty, !matched {
-            stableWrongCount += immediate ? 3 : 1
-        } else if heard.isEmpty {
-            stableWrongCount = 0
-        }
-
-        if stableWrongCount >= 3 {
-            handleMistake(
-                heard: heard,
-                expected: event,
-                missed: false
-            )
-            return
-        }
-
-        if mode == .listen {
+        if mode == .guide {
+            syncGuide(now: now, tempoBPM: tempoBPM, tempoScale: tempoScale)
+        } else if mode == .listen {
             let window = duration(of: event, tempoBPM: tempoBPM, scale: tempoScale)
             if elapsed(now) >= window {
                 if matchedCurrent {
                     advance(success: true)
                 } else {
-                    handleMistake(heard: heard, expected: event, missed: true)
+                    handleMistake(heard: heard, expected: event, missed: true, now: now)
                 }
             }
         } else if heard.isEmpty {
@@ -249,7 +309,7 @@ final class PracticeSession: ObservableObject {
         }
     }
 
-    private func handleMistake(heard: [Int], expected: ScoreEvent, missed: Bool) {
+    private func handleMistake(heard: [Int], expected: ScoreEvent, missed: Bool, now: Date = Date()) {
         mistakes += 1
         stableWrongCount = 0
         let heardText = heard.isEmpty ? "nothing clear" : Pitch.names(of: heard)
@@ -267,10 +327,11 @@ final class PracticeSession: ObservableObject {
 
         switch policy {
         case .continuePlaying:
-            if mode == .listen {
+            if mode.keepsTime {
                 advance(success: false)
             }
         case .stopAndRestart:
+            freezeClock(at: now)
             phase = .pausedOnMistake
         }
     }
@@ -293,12 +354,51 @@ final class PracticeSession: ObservableObject {
         announceCurrent()
     }
 
+    private func syncGuide(now: Date, tempoBPM: Double, tempoScale: Double) {
+        guard let piece, phase == .listening else { return }
+        let beats = playheadBeats(at: now, tempoScale: tempoScale)
+        while phase == .listening, let event = currentEvent, beats >= event.beat + event.durationBeats {
+            if event.isRest || matchedCurrent {
+                advance(success: matchedCurrent || event.isRest)
+            } else {
+                handleMistake(heard: heardNotes, expected: event, missed: true, now: now)
+                if phase != .listening { return }
+            }
+            if index + 1 >= piece.events.count, phase == .finished { return }
+        }
+    }
+
+    private func noteWindowElapsed(_ event: ScoreEvent, now: Date, tempoBPM: Double, scale: Double) -> Bool {
+        if mode == .guide {
+            return playheadBeats(at: now, tempoScale: scale) >= event.beat + event.durationBeats
+        }
+        return elapsed(now) >= duration(of: event, tempoBPM: tempoBPM, scale: scale)
+    }
+
+    private func freezeClock(at now: Date) {
+        frozenBeats = playheadBeats(at: now, tempoScale: tempoScaleForClock)
+        clockStartedAt = nil
+    }
+
+    private func resumeClock(at now: Date) {
+        let beats = frozenBeats ?? 0
+        seekClock(to: beats, at: now)
+    }
+
+    private func seekClock(to beats: Double, at now: Date) {
+        guard let piece else { return }
+        let bpm = max(30, piece.tempoBPM * tempoScaleForClock)
+        let seconds = beats * 60 / bpm
+        clockStartedAt = now.addingTimeInterval(-seconds)
+        frozenBeats = nil
+    }
+
     private func announceCurrent() {
         guard let event = currentEvent else { return }
         feedback = PracticeFeedback(
             kind: .waiting,
             message: "Play \(event.hint).",
-            spoken: "Next, \(event.spokenTarget)."
+            spoken: mode == .guide ? "" : "Next, \(event.spokenTarget)."
         )
     }
 

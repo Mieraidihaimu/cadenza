@@ -4,6 +4,7 @@ import SwiftUI
 enum PianoPlayMode: String, CaseIterable, Identifiable, Codable {
     case slow
     case listen
+    case guide
 
     var id: String { rawValue }
 
@@ -11,6 +12,7 @@ enum PianoPlayMode: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .slow: "Slow"
         case .listen: "Normal"
+        case .guide: "Guide"
         }
     }
 
@@ -18,7 +20,13 @@ enum PianoPlayMode: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .slow: "Wait for each chord before moving on."
         case .listen: "Keep time and listen while you play."
+        case .guide: "Falling notes show which keys to press and how long to hold them."
         }
+    }
+
+    /// Guide and Normal both follow the clock. Slow waits for the player.
+    var keepsTime: Bool {
+        self != .slow
     }
 }
 

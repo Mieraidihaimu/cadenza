@@ -3,11 +3,12 @@ import SwiftUI
 struct PianoKeyboardView: View {
     var highlighted: [Int]
     var heard: [Int] = []
+    var highwayNotes: [HighwayNote] = []
+    var playheadBeats: Double = 0
+    var showsHighway: Bool = false
     var onPlay: (Int) -> Void
 
-    private let whiteKeyWidth: CGFloat = 26
-    private let whiteKeySpacing: CGFloat = 1
-    private let keyboardHeight: CGFloat = 132
+    private var keyboardHeight: CGFloat { showsHighway ? 96 : 132 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -19,15 +20,26 @@ struct PianoKeyboardView: View {
                     .font(.caption)
                     .foregroundStyle(CadenzaTheme.muted)
                 Spacer()
-                Text("Scroll to reach every octave")
-                    .font(.caption)
-                    .foregroundStyle(CadenzaTheme.muted)
+                if showsHighway {
+                    Text("Blue left hand · Gold right hand · Longer bar, longer hold")
+                        .font(.caption)
+                        .foregroundStyle(CadenzaTheme.muted)
+                } else {
+                    Text("Scroll to reach every octave")
+                        .font(.caption)
+                        .foregroundStyle(CadenzaTheme.muted)
+                }
             }
 
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: true) {
-                    keyboard
-                        .padding(.vertical, 4)
+                    VStack(alignment: .leading, spacing: 0) {
+                        if showsHighway {
+                            PianoHighwayView(notes: highwayNotes, playhead: playheadBeats)
+                        }
+                        keyboard
+                            .padding(.vertical, 4)
+                    }
                 }
                 .onAppear { scroll(proxy, animated: false) }
                 .onChange(of: highlighted) { _, _ in
@@ -38,10 +50,9 @@ struct PianoKeyboardView: View {
     }
 
     private var keyboard: some View {
-        let whites = whiteKeys
-        let width = CGFloat(whites.count) * whiteKeyWidth + CGFloat(max(whites.count - 1, 0)) * whiteKeySpacing
+        let whites = PianoKeyboardLayout.whiteKeys
         return ZStack(alignment: .topLeading) {
-            HStack(spacing: whiteKeySpacing) {
+            HStack(spacing: PianoKeyboardLayout.whiteKeySpacing) {
                 ForEach(whites, id: \.self) { midi in
                     Button {
                         onPlay(midi)
@@ -58,41 +69,33 @@ struct PianoKeyboardView: View {
                             }
                     }
                     .buttonStyle(.plain)
-                    .frame(width: whiteKeyWidth, height: keyboardHeight)
+                    .frame(width: PianoKeyboardLayout.whiteKeyWidth, height: keyboardHeight)
                     .id(midi)
                     .accessibilityLabel(Pitch.spokenName(midi: midi))
                 }
             }
 
-            ForEach(blackKeys, id: \.self) { midi in
-                if let index = whites.firstIndex(of: midi - 1) {
+            ForEach(PianoKeyboardLayout.blackKeys, id: \.self) { midi in
+                if let frame = PianoKeyboardLayout.frame(for: midi) {
                     Button {
                         onPlay(midi)
                     } label: {
                         RoundedRectangle(cornerRadius: 3)
                             .fill(color(for: midi, black: true))
-                            .frame(width: whiteKeyWidth * 0.62, height: keyboardHeight * 0.62)
+                            .frame(width: frame.width, height: keyboardHeight * 0.62)
                     }
                     .buttonStyle(.plain)
-                    .offset(x: CGFloat(index + 1) * (whiteKeyWidth + whiteKeySpacing) - whiteKeyWidth * 0.31)
+                    .offset(x: frame.x)
                     .id(midi)
                     .accessibilityLabel(Pitch.spokenName(midi: midi))
                 }
             }
         }
-        .frame(width: width, height: keyboardHeight, alignment: .topLeading)
-    }
-
-    private var whiteKeys: [Int] {
-        (PianoKeyboard.lowestMIDI...PianoKeyboard.highestMIDI).filter { ![1, 3, 6, 8, 10].contains(Pitch.pitchClass($0)) }
-    }
-
-    private var blackKeys: [Int] {
-        (PianoKeyboard.lowestMIDI...PianoKeyboard.highestMIDI).filter { [1, 3, 6, 8, 10].contains(Pitch.pitchClass($0)) }
+        .frame(width: PianoKeyboardLayout.width, height: keyboardHeight, alignment: .topLeading)
     }
 
     private func color(for midi: Int, black: Bool) -> Color {
-        if heard.contains(midi) { return CadenzaTheme.bad }
+        if heard.contains(midi), !highlighted.contains(midi) { return CadenzaTheme.bad }
         if highlighted.contains(midi) { return CadenzaTheme.gold }
         return black ? CadenzaTheme.ink : CadenzaTheme.cream
     }

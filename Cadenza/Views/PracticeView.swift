@@ -11,6 +11,12 @@ struct PracticeView: View {
                     ScrollView {
                         content(piece)
                     }
+                    controls
+                        .padding(.horizontal, 20)
+                        .padding(.top, 8)
+                    ScoreStrip(piece: piece, index: model.practice.index)
+                        .padding(.horizontal, 20)
+                        .padding(.top, 8)
                     instrumentSurface(piece)
                         .padding(.horizontal, 20)
                         .padding(.top, 8)
@@ -33,35 +39,37 @@ struct PracticeView: View {
 
     private func content(_ piece: Piece) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(piece.instrument.title.uppercased())
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(CadenzaTheme.gold)
-                    Text(piece.title)
-                        .font(.system(size: 28, weight: .semibold, design: .serif))
-                        .foregroundStyle(CadenzaTheme.cream)
-                    Text("\(piece.composer) · \(piece.difficulty)")
-                        .foregroundStyle(CadenzaTheme.muted)
-                    Text(piece.summary)
-                        .foregroundStyle(CadenzaTheme.muted)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(piece.instrument.title.uppercased())
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(CadenzaTheme.gold)
+                Text(piece.title)
+                    .font(.system(size: 28, weight: .semibold, design: .serif))
+                    .foregroundStyle(CadenzaTheme.cream)
+                Text("\(piece.composer) · \(piece.difficulty)")
+                    .foregroundStyle(CadenzaTheme.muted)
+                Text(piece.summary)
+                    .foregroundStyle(CadenzaTheme.muted)
+            }
+
+            HStack(spacing: 12) {
+                Picker("Mode", selection: modeSelection(for: piece)) {
+                    Text("Slow").tag(PianoPlayMode.slow.rawValue)
+                    Text("Normal").tag(PianoPlayMode.listen.rawValue)
+                    if piece.instrument == .piano {
+                        Text("Guide").tag(PianoPlayMode.guide.rawValue)
+                    }
                 }
+                .pickerStyle(.segmented)
+                .frame(width: piece.instrument == .piano ? 280 : 220)
+                .onChange(of: settings.pianoPlayModeRaw) { _, _ in
+                    model.practice.mode = practiceMode(for: piece)
+                    model.practice.modeDidChange()
+                }
+                Text(practiceMode(for: piece).detail)
+                    .font(.caption)
+                    .foregroundStyle(CadenzaTheme.muted)
                 Spacer()
-                VStack(alignment: .trailing, spacing: 8) {
-                    Picker("Mode", selection: $settings.pianoPlayModeRaw) {
-                        Text("Slow").tag(PianoPlayMode.slow.rawValue)
-                        Text("Normal").tag(PianoPlayMode.listen.rawValue)
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(width: 220)
-                    .onChange(of: settings.pianoPlayModeRaw) { _, _ in
-                        model.practice.mode = settings.pianoPlayMode
-                        model.practice.modeDidChange()
-                    }
-                    Text(settings.pianoPlayMode.detail)
-                        .font(.caption)
-                        .foregroundStyle(CadenzaTheme.muted)
-                }
             }
 
             ProgressView(value: model.practice.progress)
@@ -72,9 +80,6 @@ struct PracticeView: View {
                 feedbackCard
             }
 
-            controls
-
-            ScoreStrip(piece: piece, index: model.practice.index)
         }
         .padding(20)
         .padding(.bottom, 4)
@@ -83,14 +88,20 @@ struct PracticeView: View {
     @ViewBuilder
     private func instrumentSurface(_ piece: Piece) -> some View {
         if piece.instrument == .piano {
-            PianoKeyboardView(
-                highlighted: model.practice.currentEvent?.notes ?? [],
-                heard: model.practice.heardNotes
-            ) { midi in
-                if let event = model.practice.currentEvent, event.isChord {
-                    model.playOnscreen(event.notes.contains(midi) ? event.notes : [midi])
-                } else {
-                    model.playOnscreen([midi])
+            let showGuide = settings.pianoPlayMode == .guide
+            TimelineView(.animation(minimumInterval: showGuide ? 1.0 / 30.0 : 1.0, paused: !showGuide)) { context in
+                PianoKeyboardView(
+                    highlighted: model.practice.currentEvent?.notes ?? [],
+                    heard: model.practice.heardNotes,
+                    highwayNotes: showGuide ? PianoHighway.notes(for: piece) : [],
+                    playheadBeats: showGuide ? model.practice.playheadBeats(at: context.date, tempoScale: settings.tempoScale) : 0,
+                    showsHighway: showGuide
+                ) { midi in
+                    if let event = model.practice.currentEvent, event.isChord {
+                        model.playOnscreen(event.notes.contains(midi) ? event.notes : [midi])
+                    } else {
+                        model.playOnscreen([midi])
+                    }
                 }
             }
         } else {
@@ -157,6 +168,14 @@ struct PracticeView: View {
                 }
                 .keyboardShortcut(.defaultAction)
             }
+            if model.practice.phase == .pausedOnMistake {
+                Button("Continue") {
+                    model.practice.continueAfterMistake()
+                }
+                Button("Restart from previous chord") {
+                    model.practice.restartFromPreviousChord()
+                }
+            }
             Button("Hear this step") { model.hearCurrent() }
             Button("Speak correction") {
                 model.speak(model.practice.feedback.message)
@@ -171,6 +190,18 @@ struct PracticeView: View {
         }
         .buttonStyle(.borderedProminent)
         .tint(CadenzaTheme.gold)
+    }
+
+    private func practiceMode(for piece: Piece) -> PianoPlayMode {
+        if piece.instrument == .piano { return settings.pianoPlayMode }
+        return settings.pianoPlayMode == .slow ? .slow : .listen
+    }
+
+    private func modeSelection(for piece: Piece) -> Binding<String> {
+        Binding(
+            get: { practiceMode(for: piece).rawValue },
+            set: { settings.pianoPlayModeRaw = $0 }
+        )
     }
 
     private var feedbackTitle: String {

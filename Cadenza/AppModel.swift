@@ -72,7 +72,11 @@ final class AppModel: ObservableObject {
     }
 
     func startPractice() async {
-        practice.mode = settings.pianoPlayMode
+        if practice.piece?.instrument == .guitar {
+            practice.mode = settings.pianoPlayMode == .slow ? .slow : .listen
+        } else {
+            practice.mode = settings.pianoPlayMode
+        }
         practice.policy = settings.mistakePolicy
         if settings.useMicrophone {
             await microphone.start()
@@ -97,7 +101,7 @@ final class AppModel: ObservableObject {
     func playOnscreen(_ notes: [Int]) {
         tones.play(midis: notes, duration: 0.55, instrument: instrument, a4: settings.concertA)
         practice.ignoreMicrophone(for: 1.0)
-        practice.registerOnscreen(notes)
+        practice.registerOnscreen(notes, tempoScale: settings.tempoScale)
         handlePracticeSpeech()
     }
 
@@ -140,6 +144,11 @@ final class AppModel: ObservableObject {
             settings.pianoPlayMode = .listen
             practice.mode = .listen
             speak("Normal mode. I will listen while you play.")
+        } else if text.contains("guide") || text.contains("falling") {
+            settings.pianoPlayMode = .guide
+            practice.mode = practice.piece?.instrument == .piano ? .guide : .listen
+            practice.modeDidChange()
+            speak("Guide mode. Falling notes show which keys to press, and how long to hold them.")
         } else if text.contains("stop") {
             stopPractice()
             speak("Stopped.")
