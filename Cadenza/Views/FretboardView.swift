@@ -3,9 +3,11 @@ import SwiftUI
 struct FretboardView: View {
     var highlighted: [GuitarPosition]
     var heardMIDI: Int?
+    /// Left-hand finger for the highlighted note. 0 is an open string.
+    var finger: Int?
+    var frets = 8
     var onPlay: (GuitarPosition) -> Void
 
-    private let frets = 8
 
     var body: some View {
         VStack(spacing: 6) {
@@ -36,18 +38,29 @@ struct FretboardView: View {
                                     if highlighted.contains(position) {
                                         Circle()
                                             .fill(CadenzaTheme.ink)
-                                            .frame(width: 12, height: 12)
+                                            .frame(width: finger == nil ? 12 : 18, height: finger == nil ? 12 : 18)
+                                        if let finger {
+                                            Text("\(finger)")
+                                                .font(.system(size: 12, weight: .heavy))
+                                                .foregroundStyle(CadenzaTheme.gold)
+                                        }
                                     }
                                 }
                                 .frame(height: 22)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel(accessibilityLabel(for: position))
                     }
                 }
             }
         }
         .padding(8)
         .background(CadenzaTheme.panel, in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    private func accessibilityLabel(for position: GuitarPosition) -> String {
+        guard highlighted.contains(position), let finger else { return position.label }
+        return finger == 0 ? "\(position.label), open string" : "\(position.label), finger \(finger)"
     }
 
     private func color(for position: GuitarPosition) -> Color {

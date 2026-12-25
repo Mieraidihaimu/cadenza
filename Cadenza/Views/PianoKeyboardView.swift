@@ -3,9 +3,14 @@ import SwiftUI
 struct PianoKeyboardView: View {
     var highlighted: [Int]
     var heard: [Int] = []
+    /// Finger number for each highlighted key.
+    var fingers: [Int: Int] = [:]
+    /// Highlighted keys the left hand plays.
+    var leftHandKeys: Set<Int> = []
     var highwayNotes: [HighwayNote] = []
     var playheadBeats: Double = 0
     var showsHighway: Bool = false
+    var showsHighwayFingers: Bool = true
     var keyHeight: CGFloat? = nil
     var scrollsToHighlight: Bool = true
     var onPlay: (Int) -> Void
@@ -37,7 +42,7 @@ struct PianoKeyboardView: View {
                 ScrollView(.horizontal, showsIndicators: true) {
                     VStack(alignment: .leading, spacing: 0) {
                         if showsHighway {
-                            PianoHighwayView(notes: highwayNotes, playhead: playheadBeats)
+                            PianoHighwayView(notes: highwayNotes, playhead: playheadBeats, showsFingers: showsHighwayFingers)
                         }
                         keyboard
                             .padding(.vertical, 4)
@@ -72,11 +77,14 @@ struct PianoKeyboardView: View {
                                         .padding(.bottom, 6)
                                 }
                             }
+                            .overlay(alignment: .bottom) {
+                                fingerBadge(for: midi).padding(.bottom, 20)
+                            }
                     }
                     .buttonStyle(.plain)
                     .frame(width: PianoKeyboardLayout.whiteKeyWidth, height: keyboardHeight)
                     .id(midi)
-                    .accessibilityLabel(Pitch.spokenName(midi: midi))
+                    .accessibilityLabel(accessibilityLabel(for: midi))
                 }
             }
 
@@ -88,11 +96,14 @@ struct PianoKeyboardView: View {
                         RoundedRectangle(cornerRadius: 3)
                             .fill(color(for: midi, black: true))
                             .frame(width: frame.width, height: keyboardHeight * 0.62)
+                            .overlay(alignment: .bottom) {
+                                fingerBadge(for: midi).padding(.bottom, 6)
+                            }
                     }
                     .buttonStyle(.plain)
                     .offset(x: frame.x)
                     .id(midi)
-                    .accessibilityLabel(Pitch.spokenName(midi: midi))
+                    .accessibilityLabel(accessibilityLabel(for: midi))
                 }
             }
         }
@@ -101,8 +112,22 @@ struct PianoKeyboardView: View {
 
     private func color(for midi: Int, black: Bool) -> Color {
         if heard.contains(midi), !highlighted.contains(midi) { return CadenzaTheme.bad }
-        if highlighted.contains(midi) { return CadenzaTheme.gold }
+        if highlighted.contains(midi) { return leftHandKeys.contains(midi) ? CadenzaTheme.wait : CadenzaTheme.gold }
         return black ? CadenzaTheme.ink : CadenzaTheme.cream
+    }
+
+    @ViewBuilder
+    private func fingerBadge(for midi: Int) -> some View {
+        if highlighted.contains(midi), let finger = fingers[midi] {
+            Text("\(finger)")
+                .font(.system(size: 13, weight: .heavy))
+                .foregroundStyle(CadenzaTheme.ink)
+        }
+    }
+
+    private func accessibilityLabel(for midi: Int) -> String {
+        guard highlighted.contains(midi), let finger = fingers[midi] else { return Pitch.spokenName(midi: midi) }
+        return "\(Pitch.spokenName(midi: midi)), \(leftHandKeys.contains(midi) ? "left" : "right") hand finger \(finger)"
     }
 
     private func scroll(_ proxy: ScrollViewProxy, animated: Bool) {

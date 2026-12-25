@@ -26,13 +26,13 @@ final class NoteReadingTests: XCTestCase {
     func testSharpsShareTheNaturalStaffStep() {
         XCTAssertEqual(StaffLayout.staffStep(midi: 61, clef: .treble), StaffLayout.staffStep(midi: 60, clef: .treble))
         XCTAssertEqual(StaffLayout.letter(midi: 61), "C")
-        XCTAssertEqual(StaffLayout.accidental(midi: 61), .sharp)
-        XCTAssertNil(StaffLayout.accidental(midi: 60))
+        XCTAssertEqual(WrittenPitch(midi: 61).alteration, 1)
+        XCTAssertEqual(WrittenPitch(midi: 60).alteration, 0)
     }
 
     func testNoteReadingCourseCoversStaffTrebleBassAndMiddleC() {
         let ids = NoteReadingLibrary.lessons.map(\.id)
-        XCTAssertEqual(ids, ["staff", "treble", "bass", "middle-c", "read-line", "practice"])
+        XCTAssertEqual(ids, ["staff", "treble", "bass", "middle-c", "read-line", "rhythm", "accidentals", "key-signatures", "practice"])
         XCTAssertTrue(NoteReadingLibrary.lessons.allSatisfy { !$0.steps.isEmpty })
 
         let trebleLines = NoteReadingLibrary.lesson(id: "treble")!.steps[1].notes.map(\.midi)

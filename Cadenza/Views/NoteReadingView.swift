@@ -3,9 +3,11 @@ import SwiftUI
 struct NoteReadingView: View {
     @EnvironmentObject private var model: AppModel
     @StateObject private var session = NoteReadingSession()
-    @State private var lessonID = NoteReadingLibrary.lessons[0].id
+    @StateObject private var quiz = TheoryQuizSession()
     @State private var stepIndex = 0
     @State private var namesVisible = true
+
+    private var lessonID: String { model.noteReadingLessonID }
 
     private var lesson: NoteReadingLesson {
         NoteReadingLibrary.lesson(id: lessonID) ?? NoteReadingLibrary.lessons[0]
@@ -39,6 +41,9 @@ struct NoteReadingView: View {
                     if step.kind == .readLine {
                         linePanel
                     }
+                    if step.kind == .quiz {
+                        quizPanel
+                    }
                 }
                 .padding(.horizontal, 24)
                 .padding(.bottom, 8)
@@ -50,7 +55,7 @@ struct NoteReadingView: View {
                 .padding(.bottom, 8)
 
             PianoKeyboardView(highlighted: highlightedKeys, keyHeight: 104, scrollsToHighlight: false) { midi in
-                play(midi)
+                play(midi, sounds: true)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 12)
@@ -59,6 +64,9 @@ struct NoteReadingView: View {
         .onAppear {
             model.speak(step.spoken)
             prepareStep()
+        }
+        .onReceive(model.midiKeyPresses) { midi in
+            play(midi, sounds: false)
         }
         .onChange(of: lessonID) { _, _ in
             stepIndex = 0
@@ -89,8 +97,14 @@ struct NoteReadingView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(NoteReadingLibrary.lessons) { item in
-                    Button(item.title) {
-                        lessonID = item.id
+                    Button {
+                        model.noteReadingLessonID = item.id
+                    } label: {
+                        if model.progress.isLessonComplete(item.progressID) {
+                            Label(item.title, systemImage: "checkmark")
+                        } else {
+                            Text(item.title)
+                        }
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(item.id == lessonID ? CadenzaTheme.gold : CadenzaTheme.panelRaised)
@@ -133,13 +147,17 @@ struct NoteReadingView: View {
     @ViewBuilder
     private var staff: some View {
         if step.kind == .practice, let current = session.current {
-            StaffView(notes: [current], highlightID: current.id, showNames: session.lastCorrect)
+            StaffView(notes: [current], highlightID: current.id, showNames: session.lastCorrect, hidesAnswer: !session.lastCorrect)
+        } else if step.kind == .quiz, let question = quiz.question {
+            StaffView(notes: question.notes, showNames: quiz.isAnswered, keyFifths: question.keyFifths, hidesAnswer: !quiz.isAnswered)
         } else {
             StaffView(
                 notes: step.notes,
                 highlightID: step.kind == .readLine ? session.currentLineNote?.id : nil,
                 showNames: namesVisible,
-                grandStaff: step.clef == nil && step.kind != .practice
+                grandStaff: step.clef == nil && step.kind != .practice,
+                keyFifths: step.keyFifths,
+                beatsPerBar: step.beatsPerBar
             )
         }
     }
@@ -236,6 +254,31 @@ struct NoteReadingView: View {
         .background(CadenzaTheme.panel, in: RoundedRectangle(cornerRadius: 16))
     }
 
+    private var quizPanel: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(quiz.feedback)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(quiz.isAnswered ? CadenzaTheme.good : CadenzaTheme.cream)
+                Spacer()
+                Text("Score \(quiz.score) / \(quiz.attempts)")
+                    .foregroundStyle(CadenzaTheme.muted)
+            }
+            HStack(spacing: 8) {
+                ForEach(quiz.question?.choices ?? [], id: \.self) { choice in
+                    Button(choice) { finishQuestion(quiz.answer(choice)) }
+                        .buttonStyle(.borderedProminent)
+                        .tint(CadenzaTheme.gold)
+                }
+                Spacer()
+                Button("Next question") { quiz.next() }
+                    .buttonStyle(.bordered)
+            }
+        }
+        .padding(12)
+        .background(CadenzaTheme.panel, in: RoundedRectangle(cornerRadius: 16))
+    }
+
     private var highlightedKeys: [Int] {
         if step.kind == .practice, session.answerMode == .play, let current = session.current, session.lastCorrect {
             return [current.midi]
@@ -252,14 +295,26 @@ struct NoteReadingView: View {
             session.startDrill()
         } else if step.kind == .readLine {
             session.startLine(step.notes)
+        } else if let topic = step.quiz {
+            quiz.start(topic)
         }
     }
 
     private func hearStep() {
+        if step.kind == .quiz, let question = quiz.question, !question.notes.isEmpty {
+            // The length is part of the question, and speech would cut the note off.
+            model.voice.stop()
+            model.playLine(question.notes, beatsPerBar: nil)
+            return
+        }
+        if step.notes.count > 1 {
+            // Read from left to right, with each note as long as it is written.
+            model.voice.stop()
+            model.playLine(step.notes, beatsPerBar: step.beatsPerBar)
+            return
+        }
         let midis: [Int]
         if step.kind == .practice, let current = session.current {
-            midis = [current.midi]
-        } else if step.kind == .readLine, let current = session.currentLineNote {
             midis = [current.midi]
         } else {
             midis = step.notes.map(\.midi)
@@ -270,8 +325,9 @@ struct NoteReadingView: View {
         model.speak(step.spoken)
     }
 
-    private func play(_ midi: Int) {
-        model.tones.play(midis: [midi], instrument: .piano)
+    /// A MIDI keyboard makes its own sound.
+    private func play(_ midi: Int, sounds: Bool) {
+        if sounds { model.tones.play(midis: [midi], instrument: .piano) }
         if step.kind == .readLine {
             let correct = session.playLineNote(midi)
             if correct {
@@ -281,6 +337,18 @@ struct NoteReadingView: View {
             }
         } else if step.kind == .practice, session.answerMode == .play {
             answerMIDI(midi)
+        } else if step.kind == .quiz, quiz.question?.midi != nil {
+            finishQuestion(quiz.answer(midi: midi))
+        }
+    }
+
+    private func finishQuestion(_ isCorrect: Bool) {
+        model.speak(quiz.feedback)
+        guard isCorrect else { return }
+        let answered = quiz.question?.id
+        Task {
+            try? await Task.sleep(for: .milliseconds(1000))
+            if quiz.question?.id == answered, quiz.isAnswered { quiz.next() }
         }
     }
 
@@ -311,15 +379,17 @@ struct NoteReadingView: View {
     }
 
     private func advance() {
+        model.progress.completeStep(step.id)
         if stepIndex < lesson.steps.count - 1 {
             stepIndex += 1
             return
         }
+        model.progress.completeLesson(lesson.progressID)
         guard let index = NoteReadingLibrary.lessons.firstIndex(where: { $0.id == lessonID }),
               index + 1 < NoteReadingLibrary.lessons.count else {
             model.selection = .home
             return
         }
-        lessonID = NoteReadingLibrary.lessons[index + 1].id
+        model.noteReadingLessonID = NoteReadingLibrary.lessons[index + 1].id
     }
 }

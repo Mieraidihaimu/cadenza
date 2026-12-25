@@ -19,8 +19,8 @@ final class AudioCaptureEngine: @unchecked Sendable {
         sampleRate = format.sampleRate
         input.removeTap(onBus: 0)
         let store = self.store
-        input.installTap(onBus: 0, bufferSize: 2048, format: format) { buffer, _ in
-            Self.append(buffer, to: store)
+        input.installTap(onBus: 0, bufferSize: 2048, format: format) { buffer, time in
+            Self.append(buffer, at: time, to: store)
         }
         try engine.start()
         isRunning = true
@@ -34,7 +34,7 @@ final class AudioCaptureEngine: @unchecked Sendable {
         store.clear()
     }
 
-    private static func append(_ buffer: AVAudioPCMBuffer, to store: SampleStore) {
+    private static func append(_ buffer: AVAudioPCMBuffer, at time: AVAudioTime, to store: SampleStore) {
         guard let channels = buffer.floatChannelData else { return }
         let frames = Int(buffer.frameLength)
         let channelCount = Int(buffer.format.channelCount)
@@ -46,7 +46,12 @@ final class AudioCaptureEngine: @unchecked Sendable {
             }
             mono[frame] = sum / Float(channelCount)
         }
-        store.append(mono)
+        var endsAt: Date?
+        if time.isHostTimeValid {
+            let age = AVAudioTime.seconds(forHostTime: mach_absolute_time()) - AVAudioTime.seconds(forHostTime: time.hostTime)
+            endsAt = Date(timeIntervalSinceNow: Double(frames) / buffer.format.sampleRate - age)
+        }
+        store.append(mono, endsAt: endsAt)
     }
 
     enum CaptureError: LocalizedError {
@@ -101,5 +106,9 @@ final class MicrophoneListener: ObservableObject {
 
     func latest(count: Int) -> [Float] {
         capture.store.latest(count)
+    }
+
+    func latestTimed(count: Int) -> (samples: [Float], endsAt: Date?) {
+        capture.store.latestTimed(count)
     }
 }

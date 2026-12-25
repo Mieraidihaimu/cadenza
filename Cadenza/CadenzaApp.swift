@@ -12,7 +12,7 @@ struct CadenzaApp: App {
                 .preferredColorScheme(.dark)
                 .frame(minWidth: 980, minHeight: 640)
         }
-        .defaultSize(width: 1180, height: 740)
+        .defaultSize(width: 1180, height: 820)
         .commands {
             CommandGroup(replacing: .newItem) {}
         }

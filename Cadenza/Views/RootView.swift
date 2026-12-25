@@ -14,12 +14,12 @@ struct RootView: View {
                 }
                 Section("Guitar lessons") {
                     ForEach(Library.lessons(for: .guitar)) { lesson in
-                        Label(lesson.title, systemImage: "guitars").tag(SidebarItem.lesson(lesson.id))
+                        lessonLabel(lesson, systemImage: "guitars").tag(SidebarItem.lesson(lesson.id))
                     }
                 }
                 Section("Piano lessons") {
                     ForEach(Library.lessons(for: .piano)) { lesson in
-                        Label(lesson.title, systemImage: "pianokeys").tag(SidebarItem.lesson(lesson.id))
+                        lessonLabel(lesson, systemImage: "pianokeys").tag(SidebarItem.lesson(lesson.id))
                     }
                 }
                 Section("Classical guitar") {
@@ -40,9 +40,9 @@ struct RootView: View {
                 .background(CadenzaTheme.ink)
         }
         .onChange(of: model.selection) { _, newValue in
+            if case .piece = newValue {} else { model.stopPractice() }
             switch newValue {
             case .tuner:
-                model.practice.stop()
                 Task { await model.microphone.start() }
             case .piece(let id):
                 if let piece = Library.piece(id: id) {
@@ -52,12 +52,14 @@ struct RootView: View {
                 if let lesson = Library.lessons.first(where: { $0.id == id }) {
                     model.instrument = lesson.instrument
                 }
-            case .noteReading:
-                model.practice.stop()
             default:
                 break
             }
         }
+    }
+
+    private func lessonLabel(_ lesson: Lesson, systemImage: String) -> some View {
+        Label(lesson.title, systemImage: model.progress.isLessonComplete(lesson.id) ? "checkmark.circle.fill" : systemImage)
     }
 
     @ViewBuilder

@@ -53,6 +53,12 @@ final class AppSettings: ObservableObject {
     @AppStorage("modelServingPort") var modelServingPort: Int = 11435
     @AppStorage("tempoScale") var tempoScale: Double = 0.8
     @AppStorage("useMicrophone") var useMicrophone: Bool = true
+    @AppStorage("metronome") var metronome: Bool = true
+    @AppStorage("countIn") var countIn: Bool = true
+    @AppStorage("useMIDI") var useMIDI: Bool = true
+    @AppStorage("soundMIDIKeys") var soundMIDIKeys: Bool = false
+    @AppStorage("showFingerNumbers") var showFingerNumbers: Bool = true
+    @AppStorage("showSheetMusic") var showSheetMusic: Bool = true
     @AppStorage("concertA") var concertA: Double = 440
 
     var pianoPlayMode: PianoPlayMode {
