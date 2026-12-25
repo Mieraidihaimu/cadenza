@@ -707,7 +707,10 @@ final class PracticeSession: ObservableObject {
 
     private func finish(_ piece: Piece) {
         reportSilentMisses()
+        // Keys still down can report how long they were held once they are let go.
+        let stillHeld = heldKeys
         freezeClock(at: Date())
+        heldKeys = stillHeld
         phase = .finished
         let summary = timing.summary
         feedback = PracticeFeedback(

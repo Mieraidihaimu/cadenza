@@ -381,4 +381,22 @@ final class TimingAndHandsTests: XCTestCase {
         session.midiNoteOn(first + 1, at: session.date(ofBeat: 0.1)!, tempoScale: 1)
         XCTAssertEqual(judged, [0])
     }
+
+    func testTheFinalNoteStillReportsItsHoldAfterTheRunEnds() {
+        let session = PracticeSession()
+        session.load(Library.piece(id: "piano-five-finger")!, mode: .slow, policy: .continuePlaying)
+        session.start(tempoScale: 1)
+        var time = Date()
+        var last = 0
+        while session.phase == .listening, let note = session.currentEvent?.notes.first {
+            last = note
+            session.midiNoteOn(note, at: time, tempoScale: 1)
+            if session.phase == .listening { session.midiNoteOff(note, at: time.addingTimeInterval(0.8)) }
+            time.addTimeInterval(1)
+        }
+        XCTAssertEqual(session.phase, .finished)
+        session.midiNoteOff(last, at: time.addingTimeInterval(-1 + 0.1))
+        XCTAssertEqual(session.lastHold?.midi, last)
+        XCTAssertEqual(session.lastHold?.verdict, .short)
+    }
 }
