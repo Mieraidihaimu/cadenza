@@ -325,7 +325,8 @@ final class AppModel: ObservableObject {
         if soundGeneration != practice.clockGeneration {
             soundGeneration = practice.clockGeneration
             soundCursor = nil
-            timedPlayer.stop()
+            // The last chord rings out when a piece ends.
+            if practice.phase != .finished { timedPlayer.stop() }
         }
         guard practice.phase == .listening, practice.mode.keepsTime, let piece = practice.piece else { return }
         let now = Date()
