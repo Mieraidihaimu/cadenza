@@ -347,4 +347,20 @@ final class TimingAndHandsTests: XCTestCase {
             XCTAssertEqual(session.shortHolds, 0)
         }
     }
+
+    func testSwitchingFromSlowMidPieceIsNotATimedRun() {
+        let session = PracticeSession()
+        var result: PracticeResult?
+        session.onFinish = { result = $0 }
+        session.load(Library.piece(id: "piano-five-finger")!, mode: .slow, policy: .continuePlaying)
+        session.start(tempoScale: 1)
+        let first = session.currentEvent!.notes[0]
+        session.midiNoteOn(first, at: Date(), tempoScale: 1)
+        session.midiNoteOff(first, at: Date())
+        session.mode = .listen
+        session.modeDidChange()
+        session.tick(samples: [], sampleRate: 44100, a4: 440, tempoScale: 1, now: Date().addingTimeInterval(120), usesMicrophone: false)
+        XCTAssertEqual(session.phase, .finished)
+        XCTAssertEqual(result?.mode, .slow)
+    }
 }

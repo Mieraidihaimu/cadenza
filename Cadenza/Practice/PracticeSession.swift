@@ -80,6 +80,7 @@ final class PracticeSession: ObservableObject {
     private var frozenBeats: Double?
     private var tempoScaleForClock: Double = 1
     private var slowestTempoScale: Double = 1
+    private var playedUntimed = false
     private var leadInStart = 0.0
     private var leadInEnd = 0.0
 
@@ -181,6 +182,7 @@ final class PracticeSession: ObservableObject {
         leadInStart = 0
         leadInEnd = 0
         slowestTempoScale = tempoScaleForClock
+        playedUntimed = false
     }
 
     func start(leadInBeats: Int = 0, tempoScale: Double? = nil, now: Date = Date()) {
@@ -614,6 +616,7 @@ final class PracticeSession: ObservableObject {
         guard attempts[eventIndex]?.isMatched != true else { return }
         attempts[eventIndex, default: Attempt()].isMatched = true
         hits += 1
+        if !mode.keepsTime { playedUntimed = true }
         reportSilentMisses()
         if !flawedEvents.contains(eventIndex) {
             cleanEvents.insert(eventIndex)
@@ -712,7 +715,7 @@ final class PracticeSession: ObservableObject {
         onFinish?(
             PracticeResult(
                 pieceID: piece.id,
-                mode: mode,
+                mode: playedUntimed ? .slow : mode,
                 hands: hands,
                 tempoScale: slowestTempoScale,
                 cleanEvents: cleanEvents.count,
