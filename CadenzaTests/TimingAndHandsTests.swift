@@ -363,4 +363,22 @@ final class TimingAndHandsTests: XCTestCase {
         XCTAssertEqual(session.phase, .finished)
         XCTAssertEqual(result?.mode, .slow)
     }
+
+    func testAStrayKeyDuringARestDoesNotBlameTheNextNote() {
+        let piece = Piece(
+            id: "rest-test", title: "", composer: "", instrument: .piano, tempoBPM: 60, difficulty: "", summary: "",
+            events: Library.piece(id: "piano-c-major-hands")!.events
+        )
+        let session = PracticeSession()
+        var judged: [Int] = []
+        session.onEventJudged = { index, clean in if !clean { judged.append(index) } }
+        session.load(piece, mode: .guide, policy: .continuePlaying)
+        session.start(leadInBeats: 4, tempoScale: 1)
+        // The first note's window opens half a beat ahead, so seek the gap by hand through a leading count-in.
+        let first = session.currentEvent!.notes[0]
+        session.midiNoteOn(first + 1, at: session.date(ofBeat: -0.9)!, tempoScale: 1)
+        XCTAssertEqual(judged, [])
+        session.midiNoteOn(first + 1, at: session.date(ofBeat: 0.1)!, tempoScale: 1)
+        XCTAssertEqual(judged, [0])
+    }
 }

@@ -398,7 +398,10 @@ final class PracticeSession: ObservableObject {
             let target = nearestEvent(to: beat, containing: [])
             // Striking a note of this chord twice is not a wrong note.
             if let target, Set(notes).isSubset(of: Set(playerEvents[target].notes)) { return }
-            handleMistake(heard: heardNotes, eventIndex: target ?? index, missed: false, now: now, advancesWhenContinuing: false)
+            let blamed = target ?? index
+            // A stray key during a rest says nothing about the note that comes after it.
+            let isInWindow = (beat - playerEvents[blamed].beat) * secondsPerBeat >= -earlyLimit(for: blamed)
+            handleMistake(heard: heardNotes, eventIndex: blamed, missed: false, now: now, advancesWhenContinuing: false, blamesEvent: isInWindow)
             return
         }
         let offset = (beat - playerEvents[match].beat) * secondsPerBeat
@@ -632,12 +635,12 @@ final class PracticeSession: ObservableObject {
         )
     }
 
-    private func handleMistake(heard: [Int], eventIndex: Int, missed: Bool, now: Date, advancesWhenContinuing: Bool = true) {
+    private func handleMistake(heard: [Int], eventIndex: Int, missed: Bool, now: Date, advancesWhenContinuing: Bool = true, blamesEvent: Bool = true) {
         let expected = playerEvents[eventIndex]
         let isRepeatedBlame = missed && flawedEvents.contains(eventIndex)
         if !isRepeatedBlame { mistakes += 1 }
         cleanEvents.remove(eventIndex)
-        if flawedEvents.insert(eventIndex).inserted {
+        if blamesEvent, flawedEvents.insert(eventIndex).inserted {
             if missed {
                 silentMisses.append(eventIndex)
             } else {
