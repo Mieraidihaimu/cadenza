@@ -67,7 +67,7 @@ struct HomeView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Classical pieces")
+                    Text("Pieces to practise")
                         .font(.headline)
                         .foregroundStyle(CadenzaTheme.gold)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 12)], spacing: 12) {

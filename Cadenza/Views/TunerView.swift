@@ -17,16 +17,14 @@ struct TunerView: View {
                 Spacer()
                 Toggle("Find string automatically", isOn: $model.tuner.autoDetect)
                     .toggleStyle(.switch)
+                    .disabled(model.tuner.isPlayingReference)
                     .foregroundStyle(CadenzaTheme.cream)
             }
 
             HStack(spacing: 10) {
                 ForEach(GuitarString.allCases.reversed()) { string in
                     Button {
-                        model.tuner.autoDetect = false
-                        model.tuner.selected = string
-                        model.tuner.update(estimate: nil, a4: settings.concertA)
-                        model.objectWillChange.send()
+                        model.tuner.select(string, a4: settings.concertA)
                     } label: {
                         VStack(spacing: 6) {
                             Text(string.label)
@@ -42,6 +40,27 @@ struct TunerView: View {
                 }
             }
 
+            HStack {
+                Button(model.tuner.isPlayingReference ? "Stop MIDI tone" : "Play MIDI tone") {
+                    if model.tuner.isPlayingReference {
+                        model.tuner.stopReference()
+                    } else {
+                        model.voice.stop()
+                        model.tuner.playReference(a4: settings.concertA)
+                    }
+                }
+                Button("Hear guitar note") {
+                    model.voice.stop()
+                    model.tuner.playGuitarNote(a4: settings.concertA)
+                }
+                Button("Speak tuning tip") {
+                    model.speak(model.tuner.reading.status)
+                }
+                .disabled(model.tuner.isPlayingReference)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(CadenzaTheme.gold)
+
             ZStack {
                 Circle()
                     .stroke(CadenzaTheme.panelRaised, lineWidth: 18)
@@ -55,7 +74,7 @@ struct TunerView: View {
                     Text(model.tuner.selected.spokenName.uppercased())
                         .font(.caption)
                         .foregroundStyle(CadenzaTheme.muted)
-                    Text(model.livePitch.map { Pitch.name(midi: $0.midi) } ?? "—")
+                    Text(displayedPitch)
                         .font(.system(size: 48, weight: .semibold, design: .serif))
                         .foregroundStyle(CadenzaTheme.cream)
                     Text(centsLabel)
@@ -68,44 +87,52 @@ struct TunerView: View {
                 .frame(height: 36)
                 .padding(.horizontal, 80)
 
-            Text(model.tuner.reading.status)
+            Text(model.tuner.isPlayingReference
+                ? "Match the open string by ear. Stop the tone to check the meter."
+                : model.tuner.reading.status)
                 .font(.title3)
                 .foregroundStyle(CadenzaTheme.cream)
 
-            if let error = model.microphone.lastError {
+            if let error = model.tuner.referenceError {
                 Text(error).foregroundStyle(CadenzaTheme.bad)
-            } else if model.microphone.permissionDenied {
-                Text("Microphone access is required to tune a real guitar.")
-                    .foregroundStyle(CadenzaTheme.bad)
+            } else if settings.useMicrophone, model.microphone.permissionDenied {
+                Text("Enable microphone access to use the meter. You can still tune by ear.")
+                    .foregroundStyle(CadenzaTheme.muted)
+            } else if settings.useMicrophone, let error = model.microphone.lastError {
+                Text(error).foregroundStyle(CadenzaTheme.bad)
             }
-
-            HStack {
-                Button("Hear target pitch") {
-                    model.tones.play(midis: [model.tuner.selected.openMIDI], duration: 1.1, instrument: .guitar, a4: settings.concertA)
-                    model.speak("This is \(model.tuner.selected.spokenName).")
-                }
-                Button("Speak tuning tip") {
-                    model.speak(model.tuner.reading.status)
-                }
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(CadenzaTheme.gold)
 
             Spacer()
         }
         .padding(32)
         .background(CadenzaTheme.ink)
-        .task {
-            await model.microphone.start()
+        .task(id: settings.useMicrophone) {
+            if settings.useMicrophone {
+                await model.microphone.start()
+            } else {
+                model.microphone.stop()
+                model.tuner.update(estimate: nil, a4: settings.concertA)
+            }
+        }
+        .onChange(of: settings.concertA) { _, a4 in
+            if model.tuner.isPlayingReference { model.tuner.playReference(a4: a4) }
         }
         .onDisappear {
+            model.tuner.stopReference()
             if model.practice.phase != .listening {
                 model.microphone.stop()
             }
         }
     }
 
+    private var displayedPitch: String {
+        if model.tuner.isPlayingReference { return Pitch.name(midi: model.tuner.selected.openMIDI) }
+        return model.tuner.reading.heardMIDI.map(Pitch.name(midi:)) ?? "—"
+    }
+
     private var centsLabel: String {
+        if model.tuner.isPlayingReference { return "Reference pitch" }
+        guard settings.useMicrophone else { return "Tune by ear" }
         guard model.tuner.reading.frequency != nil else { return "Waiting for a string" }
         let cents = model.tuner.reading.cents
         if abs(cents) < 0.5 { return "In tune" }

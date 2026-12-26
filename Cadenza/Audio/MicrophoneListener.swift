@@ -91,6 +91,7 @@ final class MicrophoneListener: ObservableObject {
             lastError = "Microphone access is off. Enable it in System Settings, or use the on-screen instrument."
             return
         }
+        guard !Task.isCancelled else { return }
         do {
             try capture.start()
             isRunning = true

@@ -361,6 +361,7 @@ final class AppModel: ObservableObject {
         scheduleSounds()
         let samples = microphone.latest(count: 4096)
         if selection == .tuner {
+            guard tuner.canReadMicrophone else { return }
             let estimate = PitchDetector.yin(samples: samples, sampleRate: microphone.sampleRate, minHz: 70, maxHz: 400, a4: settings.concertA)
             livePitch = estimate
             tuner.update(estimate: estimate, a4: settings.concertA)

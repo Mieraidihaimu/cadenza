@@ -22,14 +22,14 @@ struct RootView: View {
                         lessonLabel(lesson, systemImage: "pianokeys").tag(SidebarItem.lesson(lesson.id))
                     }
                 }
-                Section("Classical guitar") {
-                    ForEach(Library.pieces(for: .guitar)) { piece in
-                        Text(piece.title).tag(SidebarItem.piece(piece.id))
-                    }
-                }
-                Section("Classical piano") {
-                    ForEach(Library.pieces(for: .piano)) { piece in
-                        Text(piece.title).tag(SidebarItem.piece(piece.id))
+                ForEach(Instrument.allCases) { instrument in
+                    let piecesByDifficulty = Dictionary(grouping: Library.pieces(for: instrument), by: \.difficulty)
+                    ForEach(piecesByDifficulty.keys.sorted(), id: \.self) { difficulty in
+                        Section("\(instrument.title) pieces · \(difficulty)") {
+                            ForEach(piecesByDifficulty[difficulty, default: []]) { piece in
+                                Text(piece.title).tag(SidebarItem.piece(piece.id))
+                            }
+                        }
                     }
                 }
             }
@@ -42,8 +42,6 @@ struct RootView: View {
         .onChange(of: model.selection) { _, newValue in
             if case .piece = newValue {} else { model.stopPractice() }
             switch newValue {
-            case .tuner:
-                Task { await model.microphone.start() }
             case .piece(let id):
                 if let piece = Library.piece(id: id) {
                     model.openPiece(piece, speakIntro: model.practice.piece?.id != id)

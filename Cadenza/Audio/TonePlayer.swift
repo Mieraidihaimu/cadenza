@@ -5,7 +5,7 @@ import Foundation
 final class TonePlayer {
     private let engine = AVAudioEngine()
     private let player = AVAudioPlayerNode()
-    private var started = false
+    private var isAttached = false
 
     func play(midis: [Int], duration: Double = 0.7, instrument: Instrument, a4: Double = 440) {
         let samples = ToneSynth.render(midis: midis, duration: duration, instrument: instrument, a4: a4)
@@ -13,18 +13,25 @@ final class TonePlayer {
     }
 
     func play(samples: [Float], sampleRate: Double) {
-        guard !samples.isEmpty else { return }
+        guard let buffer = makeBuffer(samples: samples, sampleRate: sampleRate) else { return }
         startIfNeeded(sampleRate: sampleRate)
-        guard let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1) else { return }
-        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count)) else { return }
-        buffer.frameLength = AVAudioFrameCount(samples.count)
-        samples.withUnsafeBufferPointer { source in
-            buffer.floatChannelData?[0].update(from: source.baseAddress!, count: samples.count)
-        }
+        guard engine.isRunning else { return }
         player.scheduleBuffer(buffer, completionHandler: nil)
         if !player.isPlaying {
             player.play()
         }
+    }
+
+    func playTuningReference(midi: Int, a4: Double) -> Bool {
+        let sampleRate = 44100.0
+        let samples = ToneSynth.tuningLoop(midi: midi, a4: a4, sampleRate: sampleRate)
+        stop()
+        guard let buffer = makeBuffer(samples: samples, sampleRate: sampleRate) else { return false }
+        startIfNeeded(sampleRate: sampleRate)
+        guard engine.isRunning else { return false }
+        player.scheduleBuffer(buffer, at: nil, options: .loops)
+        player.play()
+        return true
     }
 
     func playWAV(_ data: Data) {
@@ -46,16 +53,26 @@ final class TonePlayer {
         player.stop()
     }
 
+    private func makeBuffer(samples: [Float], sampleRate: Double) -> AVAudioPCMBuffer? {
+        guard !samples.isEmpty,
+              let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1),
+              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count))
+        else { return nil }
+        buffer.frameLength = AVAudioFrameCount(samples.count)
+        samples.withUnsafeBufferPointer { source in
+            buffer.floatChannelData?[0].update(from: source.baseAddress!, count: source.count)
+        }
+        return buffer
+    }
+
     private func startIfNeeded(sampleRate: Double) {
-        if started, engine.isRunning { return }
-        engine.attach(player)
+        if engine.isRunning { return }
+        if !isAttached {
+            engine.attach(player)
+            isAttached = true
+        }
         let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1)
         engine.connect(player, to: engine.mainMixerNode, format: format)
-        do {
-            try engine.start()
-            started = true
-        } catch {
-            started = false
-        }
+        try? engine.start()
     }
 }

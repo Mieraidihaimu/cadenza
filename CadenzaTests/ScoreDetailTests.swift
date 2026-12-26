@@ -3,6 +3,21 @@ import XCTest
 
 @MainActor
 final class ScoreDetailTests: XCTestCase {
+    func testPracticeRepertoireFillsItsMeasures() throws {
+        for piece in PracticeRepertoire.guitar + PracticeRepertoire.piano {
+            XCTAssertEqual(Library.piece(id: piece.id), piece)
+            let beatsPerBar = Double(try XCTUnwrap(piece.beatsPerBar))
+            XCTAssertEqual(piece.durationBeats.truncatingRemainder(dividingBy: beatsPerBar), 0, piece.id)
+            var beat = 0.0
+            for event in piece.events {
+                XCTAssertEqual(event.beat, beat, piece.id)
+                let offset = beat.truncatingRemainder(dividingBy: beatsPerBar)
+                XCTAssertLessThanOrEqual(offset + event.durationBeats, beatsPerBar, piece.id)
+                beat = event.endBeat
+            }
+        }
+    }
+
     func testEveryPieceNoteHasAFinger() {
         for piece in Library.pieces {
             for event in piece.events {

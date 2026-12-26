@@ -17,6 +17,21 @@ final class PitchDetectorTests: XCTestCase {
         XCTAssertEqual(estimate?.midi, 40)
     }
 
+    func testTuningLoopKeepsAllSixStringsAtTheReferencePitch() throws {
+        let sampleRate = 44100.0
+        for a4 in [436.0, 440.0] {
+            for string in GuitarString.allCases {
+                let samples = ToneSynth.tuningLoop(midi: string.openMIDI, a4: a4, sampleRate: sampleRate)
+                let acrossLoop = Array(samples.suffix(2048)) + Array(samples.prefix(2048))
+                let estimate = try XCTUnwrap(PitchDetector.yin(
+                    samples: acrossLoop, sampleRate: sampleRate, minHz: 70, maxHz: 400, a4: a4
+                ), string.spokenName)
+                XCTAssertEqual(estimate.midi, string.openMIDI, string.spokenName)
+                XCTAssertEqual(estimate.frequency, Pitch.frequency(midi: string.openMIDI, a4: a4), accuracy: 0.2, string.spokenName)
+            }
+        }
+    }
+
     func testHarmonyFindsCMajorChord() {
         let samples = ToneSynth.render(midis: [60, 64, 67], duration: 0.3, sampleRate: 44100, instrument: .piano)
         let harmony = PitchDetector.harmony(samples: samples, sampleRate: 44100, expected: [60, 64, 67])

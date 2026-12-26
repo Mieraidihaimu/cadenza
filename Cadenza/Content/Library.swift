@@ -118,7 +118,7 @@ enum Library {
                 """
             )
         )
-    ]
+    ] + PracticeRepertoire.guitar
 
     // MARK: Piano pieces
 
@@ -436,7 +436,7 @@ enum Library {
                 1|135 1|4 1|2 4|125 4|4 4|2
                 """)
         )
-    ]
+    ] + PracticeRepertoire.piano
 
     // MARK: Lessons
 

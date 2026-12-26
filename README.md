@@ -4,7 +4,7 @@ A native Mac app for step-by-step guitar and piano. Tune a guitar, work through 
 
 ## What it does
 
-- **Guitar tuner.** Standard E A D G B E, with cents, sharp/flat guidance, and a target pitch you can hear.
+- **Guitar tuner.** Standard E A D G B E, with cents, sharp/flat guidance, a sustained MIDI-pitched reference tone, and a short guitar preview. Match the tone by ear, then stop it to check the meter.
 - **Step-by-step lessons.** Guitar starts with holding the instrument, naming strings, and tuning. Piano starts with middle C, a five-finger pattern, first chords, and both hands together.
 - **Note reading.** A separate section teaches the staff, treble clef, bass clef, middle C, rhythm, sharps and flats, and key signatures. Practice shows a note on the staff: name it, or play the matching piano key.
 - **Full piano keyboard.** Practice and lessons show all 88 keys, from A0 to C8.

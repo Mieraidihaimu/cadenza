@@ -212,9 +212,9 @@ enum PitchDetector {
         let s0 = Double(cmnd[tau - 1])
         let s1 = Double(cmnd[tau])
         let s2 = Double(cmnd[tau + 1])
-        let denom = 2 * s1 - s2 - s0
-        if abs(denom) < 1e-9 { return Double(tau) }
-        return Double(tau) + (s2 - s0) / (2 * denom) * -1
+        let curvature = s0 - 2 * s1 + s2
+        if abs(curvature) < 1e-9 { return Double(tau) }
+        return Double(tau) + (s0 - s2) / (2 * curvature)
     }
 
     private static func magnitudeSpectrum(_ samples: [Float]) -> [Float] {
@@ -262,6 +262,19 @@ enum PitchDetector {
 }
 
 enum ToneSynth {
+    /// A whole number of cycles keeps the reference continuous when the buffer loops.
+    static func tuningLoop(midi: Int, a4: Double, sampleRate: Double) -> [Float] {
+        let frequency = Pitch.frequency(midi: midi, a4: a4)
+        let cycles = frequency.rounded()
+        let frames = Int((cycles * sampleRate / frequency).rounded())
+        let phaseStep = 2 * Double.pi * cycles / Double(frames)
+        return (0..<frames).map { frame in
+            let phase = Double(frame) * phaseStep
+            // The harmonics make the lowest strings easier to hear on small speakers.
+            return Float(0.22 * sin(phase) + 0.11 * sin(2 * phase) + 0.04 * sin(3 * phase))
+        }
+    }
+
     static func render(
         midis: [Int],
         duration: Double,
